@@ -36,11 +36,13 @@ def default_report_file_name(now: datetime | None = None) -> str:
     return f"qicom_error_report_{moment:%Y%m%d-%H%M%S}.txt"
 
 
-def _section(title: str) -> list[str]:
+def report_section(title: str) -> list[str]:
+    """A titled section, underlined - shared with the crash report
+    (qicom.session.crash_guard) so both read the same way."""
     return ["", title, "-" * len(title)]
 
 
-def _indented(text: str) -> list[str]:
+def indented_lines(text: str) -> list[str]:
     return [f"{_INDENT}{line}" for line in text.splitlines()]
 
 
@@ -58,14 +60,14 @@ def _render_log_line(raw: str) -> list[str]:
     lines = [redact_user_home(head)]
     exception = entry.get("exception")
     if isinstance(exception, str) and exception:
-        lines.extend(_indented(redact_user_home(exception)))
+        lines.extend(indented_lines(redact_user_home(exception)))
     extra = entry.get("extra")
     if extra:
         lines.append(f"{_INDENT}extra: {redact_user_home(json.dumps(extra, default=str))}")
     return lines
 
 
-def _log_tail(log_path: Path | None, limit: int) -> tuple[list[str], str | None]:
+def render_log_tail(log_path: Path | None, limit: int) -> tuple[list[str], str | None]:
     """The last `limit` log records rendered as text, or why there are none."""
     if log_path is None:
         return [], "no application log is configured"
@@ -110,10 +112,10 @@ def build_error_report(
         ]
     )
 
-    lines.extend(_section("Build"))
+    lines.extend(report_section("Build"))
     lines.extend(f"{key}: {value}" for key, value in build_info.items())
 
-    lines.extend(_section(f"Errors ({len(errors)})"))
+    lines.extend(report_section(f"Errors ({len(errors)})"))
     if not errors:
         lines.append("(none selected)")
     for error in errors:
@@ -121,8 +123,8 @@ def build_error_report(
         lines.append(f"[{error.timestamp}] {message_lines[0]}")
         lines.extend(f"{_INDENT}{line}" for line in message_lines[1:])
 
-    log_lines, missing = _log_tail(log_path, log_tail)
-    lines.extend(_section(f"Application log (last {log_tail} entries at most)"))
+    log_lines, missing = render_log_tail(log_path, log_tail)
+    lines.extend(report_section(f"Application log (last {log_tail} entries at most)"))
     if missing is not None:
         lines.append(f"({missing})")
     lines.extend(log_lines)

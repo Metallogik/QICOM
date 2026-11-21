@@ -211,6 +211,15 @@ Help > Report a Bug... saves the selected errors, the build data and the
 end of the log into a text file to attach. QICOM never sends it by
 itself; read it before sending it, because it can contain file names.
 
+If QICOM closes by itself, or stops responding and you have to end it, a
+"Problem report" window opens straight away (or, failing that, at the
+next start). It says what happened and lists the errors QICOM recorded;
+"Show technical details" shows the exact text of the report. "Send to
+support..." saves it in Downloads, opens your e-mail program addressed
+to support and shows the file to attach; "Do nothing" closes it. While
+QICOM runs, Task Manager shows a second, small qicom.exe: it is what
+opens that window, and it exits together with QICOM.
+
 Session data (projects, ROIs, results) is here:
 
   macOS:    ~/Library/Application Support/qicom

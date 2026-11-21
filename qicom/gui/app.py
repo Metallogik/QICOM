@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QMainWindow, QMessageBox, Q
 
 from qicom import updates
 from qicom.build_identity import build_identity
+from qicom.gui import crash_reporting
 from qicom.gui import updates as gui_updates
 from qicom.gui.error_reporting import install_exception_hook
 from qicom.gui.metric_selection import metric_selection_settings
@@ -37,6 +38,7 @@ from qicom.gui.widgets.launcher_dialog import (
 )
 from qicom.i18n import translator
 from qicom.session.app_logging import configure_logging, default_log_path
+from qicom.session.crash_guard import SessionGuard
 
 if TYPE_CHECKING:
     from qicom.gui.main_window import MainWindow
@@ -124,6 +126,31 @@ def _bundled_reference_sets() -> list[str]:
     for identifier in identifiers:
         load_reference_manifest(identifier)
     return identifiers
+
+
+def _bundled_crash_report() -> str:
+    """Build the crash report window, as the crash watcher does after a crash.
+
+    It only ever runs once something has gone wrong, which is the worst
+    moment to find out that a bundle left part of it out.
+    """
+    from qicom.gui.widgets.crash_report_dialog import CrashReportDialog
+    from qicom.session.crash_guard import CrashRecord, EndKind
+
+    record = CrashRecord(
+        session_id="smoke-test",
+        kind=EndKind.NATIVE_CRASH,
+        started_at=None,
+        workflow=None,
+        build={},
+        fault_text="Fatal Python error: Segmentation fault",
+        fault_headline="Fatal Python error: Segmentation fault",
+        problems=(),
+        log_path=None,
+    )
+    dialog = CrashReportDialog(record, send=lambda *_arguments: None)
+    dialog.close()
+    return "verified"
 
 
 def _bundled_tools() -> list[str]:
@@ -225,6 +252,7 @@ def _run_frozen_smoke_test(output_path: Path | None = None) -> int:
     riqe_model.load_model()
     lossless_jpeg = _bundled_lossless_jpeg_decoder()
     tools = _bundled_tools()
+    crash_report = _bundled_crash_report()
 
     # The build identity travels in the smoke output so the packaging
     # workflow can assert that a bundle knows which commit produced it -
@@ -234,6 +262,7 @@ def _run_frozen_smoke_test(output_path: Path | None = None) -> int:
     payload = json.dumps(
         {
             "status": "ok",
+            "crash_report": crash_report,
             "profile": profile,
             "learned_available": importlib.util.find_spec("torch") is not None,
             "learned_policy": _learned_policy_probe(),
@@ -428,6 +457,11 @@ def main() -> int:
     # doesn't set its own (MainWindow also sets it explicitly below, for
     # the title bar and Alt-Tab switcher).
     app.setWindowIcon(app_icon())
+    # From here on, a session that ends without closing - a native crash, a
+    # freeze the user ends, an exception escaping main() - is reported: at
+    # once by the crash watcher, or at the next start (see
+    # qicom.gui.crash_reporting).
+    session_guard = crash_reporting.start_session_guard(app)
     # Preferences are applied before the splash/launcher is constructed so
     # neither briefly flashes in the default language or light theme.
     preferences_store.activate(app)
@@ -443,10 +477,24 @@ def main() -> int:
     wait_loop.exec()
     splash.close()
 
+    # A previous session that ended without closing and whose watcher could
+    # not report it (the computer lost power, say): reported now.
+    crash_reporting.report_unreported_crash()
+
     # Nothing here touches the network unless the user has agreed to it:
     # the one-time question comes first (see qicom.gui.updates).
     gui_updates.start_session()
 
+    exit_code = _run_launcher_loop(app, session_guard)
+    # Only a normal return gets here: an exception leaves the session's
+    # marker behind, and the watcher reports it.
+    if session_guard is not None:
+        session_guard.end()
+    return exit_code
+
+
+def _run_launcher_loop(app: QApplication, session_guard: SessionGuard | None) -> int:
+    """The launcher, the window it opens, and back - until QICOM exits."""
     # File > Close Project (both MainWindow and QualitativeMainWindow) sets
     # its own return_to_launcher flag and closes itself - closing the last
     # visible top-level window ends the app.exec() below on its own
@@ -469,6 +517,8 @@ def main() -> int:
         _logger.info(
             "Opening the %s window (%s)", launcher.choice.mode, launcher.choice.action or "new"
         )
+        if session_guard is not None:
+            session_guard.set_workflow(launcher.choice.mode)
         opening = _show_opening_screen(app, launcher.choice.mode)
         try:
             with _busy_cursor():
@@ -514,6 +564,8 @@ def main() -> int:
             _logger.info("QICOM exiting")
             return 0
         _logger.info("Returning to the launcher")
+        if session_guard is not None:
+            session_guard.set_workflow(None)
 
 
 if __name__ == "__main__":

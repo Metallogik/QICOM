@@ -27,6 +27,23 @@ empty between that version and yours, re-run the analysis before comparing.
 
 ### Added
 
+- **A window when QICOM crashes.** If a session ends without closing (a crash inside Qt, NumPy or
+  a DICOM codec, a freeze the user ends from Task Manager, an exception escaping `main()`), a
+  "Problem report" window opens as soon as it happens, in the user's language. It shows how the
+  session ended, when it started and which workflow was open, and the errors it logged. Its
+  technical details are the exact text that would be sent: the build, the stack of every thread
+  written by `faulthandler`, and the end of the log. "Send to support..." saves the report in
+  Downloads, opens the user's mail program addressed to support with a summary in the body, and
+  shows the file to attach; "Do nothing" closes the window. QICOM itself sends nothing. While it
+  runs, each session keeps a marker and a lock in the user's state folder
+  (`qicom/session/crash_guard.py`). A small watcher process waits on that lock without loading Qt
+  and opens the window when the session dies; it is the same executable, started with
+  `--crash-watch` from the new entry point `qicom/desktop_entry.py`, which the bundle now runs. A
+  crash the watcher could not show is shown at the next start. If the GUI thread stops answering
+  for 10 seconds its stack is written down, so a freeze is told apart from a crash. A second QICOM
+  open at the same time is never taken for a crashed one, and logging off or shutting down is not a
+  crash. The frozen smoke test builds the window (`crash_report` in its output), because nothing
+  else exercises it until something has already gone wrong.
 - **Updates from inside the app, with consent.** On first launch, a copy installed from qicom.ch
   asks whether it may check at startup for a newer version; the choice can be changed from
   Help > "Check for Updates at Startup", and Help > "Check for Updates..." checks on demand. The

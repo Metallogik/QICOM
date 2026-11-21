@@ -389,7 +389,9 @@ else:
     excludes += ["setuptools", "_distutils_hack", "pkg_resources"]
 
 a = Analysis(  # noqa: F821 - Analysis/PYZ/EXE/COLLECT are injected by PyInstaller
-    [str(REPO_ROOT / "qicom" / "gui" / "app.py")],
+    # Not qicom/gui/app.py itself: the same executable is also the crash
+    # watcher, which must wait without loading Qt (see qicom/desktop_entry.py).
+    [str(REPO_ROOT / "qicom" / "desktop_entry.py")],
     pathex=[str(REPO_ROOT)],
     binaries=binaries,
     datas=datas,

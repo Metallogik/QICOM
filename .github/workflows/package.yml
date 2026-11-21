@@ -501,6 +501,9 @@ jobs:
               sys.exit("the bundle reports no utility tools")
           if payload["lossless_jpeg"] != "verified":
               sys.exit("the bundle cannot decode lossless-JPEG DICOM (GDCM)")
+          # Shown only after a crash, so nothing else would notice it missing.
+          if payload.get("crash_report") != "verified":
+              sys.exit("the bundle cannot build the crash report window")
           print(f"Bundle identity verified: {payload['version']} {payload['revision']}")
           print(f"Learned-metric policy verified: {learned['outcome']}")
           print(f"IBSI reference sets bundled: {len(payload['reference_sets'])}")

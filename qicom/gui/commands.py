@@ -34,8 +34,10 @@ class AddRoiCommand(Command):
         shape_type: str,
         *,
         points: list[tuple[float, float]] | None = None,
+        name: str | None = None,
     ) -> None:
         super().__init__(description=f"Add {shape_type} ROI")
+        self._name = name
         self._dual_image_view = dual_image_view
         self._shape_type = shape_type
         # Only meaningful for shape_type="freehand" (the user's own traced
@@ -60,6 +62,8 @@ class AddRoiCommand(Command):
         self._roi_id = pair.roi_id
         if self._geometry is not None:
             self._dual_image_view.set_roi_geometry(self._roi_id, self._geometry)
+        if self._name is not None:
+            self._dual_image_view.rename_roi(self._roi_id, self._name)
 
     def undo(self) -> None:
         assert self._roi_id is not None

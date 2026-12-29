@@ -51,7 +51,9 @@ from qicom.gui.export_service import write_sheets
 from qicom.gui.metric_selection import metric_selection_settings
 from qicom.gui.preferences import preferences_store
 from qicom.gui.revision_cache import BoundedLruCache
+from qicom.gui.roi_geometry import outline_of_mask
 from qicom.gui.widgets.dual_image_view import (
+    FREEHAND_MAX_POINTS,
     DualImageView,
     ImagePanel,
     display_letter,
@@ -541,6 +543,28 @@ class AppController(QObject):
         exactly like every other shape."""
         assert isinstance(points, list)
         self._execute(AddRoiCommand(self.dual_image_view, "freehand", points=points))
+
+    def add_mask_rois(self, masks: Sequence[tuple[str, ImageArray]]) -> dict[str, float]:
+        """Freehand ROIs from named 2D masks of the slice on screen.
+
+        They are ROIs like any other from then on: editable, undoable, saved
+        with the project. Returns how well each outline fits its mask (see
+        qicom.gui.roi_geometry.outline_of_mask); 0 means that it was too
+        thin to be outlined and no ROI was added.
+        """
+        taken = {pair.name for pair in self.dual_image_view.list_roi_pairs()}
+        agreement: dict[str, float] = {}
+        for wanted, mask in masks:
+            name, number = wanted, 2
+            while name in taken:
+                name, number = f"{wanted} {number}", number + 1
+            taken.add(name)
+            points, agreement[name] = outline_of_mask(mask, max_points=FREEHAND_MAX_POINTS)
+            if points:
+                self._execute(
+                    AddRoiCommand(self.dual_image_view, "freehand", points=points, name=name)
+                )
+        return agreement
 
     def delete_roi(self, roi_id: int) -> None:
         self._execute(DeleteRoiCommand(self.dual_image_view, roi_id))
@@ -1617,7 +1641,7 @@ class AppController(QObject):
 
         `include_llm_report` adds one Markdown file carrying each metric's
         value and its definition, for pasting into an AI chat assistant. QICOM
-        performs no AI processing and uploads nothing - see
+        does not interpret the results with AI and uploads nothing - see
         qicom.reporting.llm_export, which decides on its own whitelist what may
         appear in that file.
         """

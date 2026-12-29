@@ -22,6 +22,7 @@ window's error log.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QBrush, QColor
@@ -231,7 +232,7 @@ class AnonymizerTool(QWidget):
             recursive=self._recursive.isChecked(),
         )
 
-    def _start_plan(self, message: str, fn: object, *args: object, **kwargs: object) -> None:
+    def _start_plan(self, message: str, fn: object, *args: object, **kwargs: Any) -> None:
         if self._busy:
             return
         self._busy = True

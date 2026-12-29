@@ -102,6 +102,13 @@ with an empty cache, LPIPS and DISTS are therefore omitted with a stated cause a
 network access: the packaging workflow verifies exactly this behaviour on the frozen bundle
 (`--smoke-test`, field `learned_policy`).
 
+The **AI segmentation** tool follows the same policy with a model of its own, NVIDIA
+C-RADIOv5-B (889 MB, NVIDIA Open Model License): it needs PyTorch, so a `learned` installation, and
+the download button on the first page of the tool. The preparation script does not fetch it. For a
+computer without Internet, copy `c-radio_v5-b_half.safetensors`, downloaded from
+[the official page](https://huggingface.co/nvidia/C-RADIOv5-B), into the `hub/checkpoints` folder of
+the Torch cache; QICOM accepts only the file whose size and SHA-256 it knows.
+
 As an alternative to the `extras` in `pyproject.toml`, equivalent files are available in
 `requirements/` (`base.txt`, `gui.txt`, `radiomics.txt`, `learned.txt`, `dev.txt`,
 `packaging-base.txt` and `packaging.txt` for the full profile).
@@ -322,8 +329,8 @@ previous file intact, never a half-written report that looks complete.
 
 - All image processing happens locally, on the machine QICOM runs on: no image data is
   transmitted, there is no telemetry and no analysis opens network connections. The explicit
-  downloads are the optional learned-metric checkpoints and the IBSI verification resources;
-  both use pinned checksums.
+  downloads are the optional learned-metric checkpoints, the AI segmentation model and the IBSI
+  verification resources; all use pinned checksums.
 - Update checks happen only with consent. On first launch an installed copy asks whether it
   may check for a newer version at startup; the answer can be changed under Help > Check for
   Updates at Startup, and Help > Check for Updates checks on demand. The check reads
@@ -573,7 +580,8 @@ The dedicated workflow includes:
   required by the IBSI profile;
 - explicit normalisation, clipping and resegmentation, included in the profile hash; the default
   remains `none`, with no silent changes to the values;
-- synchronised manual ROIs/VOIs, thresholding and region growing without deep learning;
+- synchronised manual ROIs/VOIs, thresholding, region growing and, optionally, regions proposed by a
+  local AI model and chosen by the user ([AI segmentation](#ai-segmentation));
 - multi-label NIfTI import with strict size/spacing/origin/direction checks, explicit
   confirmation before nearest-neighbour resampling, and original/preprocessed export with a
   sidecar;
@@ -629,6 +637,7 @@ dropped file, loads the image; a coloured button always shows the next step.
 | Tool | What it does |
 | --- | --- |
 | Semi-automatic segmentation | guided tabbed pages (image, label, sample, selection, apply, save) repeated for each region: sampled ROI, intensity range, preview, then "Remove from image", "Keep only this" or "Assign to label"; presets with indicative HU ranges for CT; undo/redo; saves NIfTI + a JSON label table |
+| AI segmentation (experimental) | a local 2D model (C-RADIOv5-B with the SAM mask decoder, downloaded on request) proposes every region it can tell apart, outlines the structure under a click, or shows what resembles a point; the regions chosen become named labels, saved in the same NIfTI + JSON format. On a volume it asks whether to work on every slice, with the expected time, and shows percentage, slice and time left, with a Cancel button |
 | Mask operations and comparison | union, intersection, difference, XOR, filling empty slices, Dice/Jaccard/volumes/Hausdorff in mm |
 | Convert images | DICOM, NIfTI or bitmap stacks to NIfTI, 8- or 16-bit PNG slices (on-screen window) or TIFF (real values), in a new `<name>_<format>` folder inside the chosen one |
 | Resample | to a given spacing or onto a reference's grid, by patient coordinates (no registration) |
@@ -640,9 +649,45 @@ dropped file, loads the image; a coloured button always shows the next step.
 | Decompress DICOM | a compressed DICOM (JPEG lossless, JPEG-LS, JPEG 2000, RLE…) rewritten uncompressed, one file per frame, in the new `<name>` folder inside the chosen one; multi-frame images receive new instance and series UIDs, Enhanced images stay Enhanced |
 | Anonymize images | the same fail-closed rules as the exports; file tree shown before writing; copy to `<folder>_anonymized` with the same subfolders and the same names (the names are not de-identified) or, optionally, with generic names in `anonymized` |
 
-Segmentation separates intensity classes, not organs; the preset HU ranges are starting points to
-adjust, not clinical thresholds. The privacy limits of each tool are in [SECURITY.md](SECURITY.md),
+Semi-automatic segmentation separates intensity classes, not organs; the preset HU ranges are starting points to
+adjust, not clinical thresholds. The AI segmentation separates what looks different to a
+general-purpose model: it was not trained or validated on medical images for this use, names
+nothing, and its results depend on the window and level on screen; check every outline. On a CPU it
+takes roughly 1-3 seconds per slice in the fast mode and about four times as much in the fine one.
+The privacy limits of each tool are in [SECURITY.md](SECURITY.md),
 the formats written in [OPERATIONS_SCHEMAS.md](OPERATIONS_SCHEMAS.md).
+
+## AI segmentation
+
+Experimental, optional, and local. The same window serves three places:
+
+| Where | Works on | A label becomes |
+| --- | --- | --- |
+| **Utility tools → AI segmentation** | any image or volume opened there | a label in a NIfTI + JSON label map, which the semi-automatic segmenter can refine |
+| **Quantitative → Measure**, "AI segmentation..." in the ROI panel | the slice on screen, where a quantitative ROI is measured | an ordinary freehand ROI: editable, undoable, saved with the project. One closed outline of at most 64 points, so holes and separate pieces are lost; QICOM names the ROIs that overlap the AI's region by less than 90 % |
+| **Radiomics → ROI/VOI**, "AI" tab | the reference image: one slice or the whole volume | a ROI/VOI mask, transferred to the comparison image in patient coordinates like any other, with method `ai-segmentation` and the model, its commit, the window and the detail among its parameters |
+
+It can propose every region it tells apart, outline the structure under a click, or show what
+resembles a point. The user picks what to keep and names it: the model names nothing. **It only
+draws.** Metrics and radiomics features are computed from the resulting ROI by the same code as for
+a ROI drawn by hand, and nothing uses the model unless asked.
+
+What each part does, in `qicom/segmentation/ai/` (no Qt) and `qicom/gui/`:
+
+| File | Role |
+| --- | --- |
+| `ai/weights.py` | downloads the model from NVIDIA's page, on request only, and checks size and SHA-256 |
+| `ai/network.py` | the C-RADIOv5-B image encoder and the SAM mask decoder, in plain PyTorch |
+| `ai/engine.py` | runs them on a slice or a volume: automatic regions, outline from points, following a structure through the slices, similarity map; progress and cancellation |
+| `ai/regions.py` | joins the regions of neighbouring slices, so that one structure keeps one number |
+| `gui/tools/ai_segmenter.py`, `gui/tools/ai_model_panel.py` | the pages (model, segment, choose, save or use) and the download panel |
+| `gui/widgets/ai_segmentation_dialog.py` | that tool as a window on the image of a workflow |
+| `gui/roi_geometry.py` (`outline_of_mask`) | a mask as the outline of a freehand ROI, with how well it fits |
+
+It needs PyTorch and the model (889 MB, downloaded once). The downloads on qicom.ch leave PyTorch out
+because of its size, and there the tool says so: install from source with `pip install -e ".[gui,learned]"`
+(add `radiomics` for that module).
+It has not been validated on medical images: check every outline before measuring.
 
 ## Local and headless operations
 

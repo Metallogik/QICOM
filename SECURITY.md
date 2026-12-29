@@ -53,9 +53,12 @@ the answer files and any text that can end up in a report.
 - Atomic writes for archives/JSON and SQLite transactions for analyses, results, ROIs and notes.
 - Protection against formula injection in Excel and CSV exports (text cells starting with `=`,
   `+`, `-` or `@` get a leading apostrophe) and valid/unique sheet names.
-- Three kinds of network access, each started or allowed by the user and never by an analysis:
+- Four kinds of network access, each started or allowed by the user and never by an analysis:
   - the download of the metric models (learned weights and the canonical BRISQUE/NIQE models,
     below);
+  - the download of the AI segmentation model from its official page (huggingface.co, which
+    redirects to its own storage), started by the button in the tool, at a pinned commit
+    (`qicom/segmentation/ai/weights.py`);
   - the download of the official IBSI resources for the IBSI verification
     (raw.githubusercontent.com and ibsi.radiomics.hevs.ch), with SHA-256 and size pinned in the
     manifest and confirmation before the download;
@@ -72,6 +75,8 @@ the answer files and any text that can end up in a report.
   willing to send the wrong file is willing to declare the wrong length for it. An overrun, a
   wrong digest or an interruption deletes the temporary file and leaves the already verified copy
   intact. A checkpoint's hash is re-checked every time the model is loaded, not once per session.
+  The same rules hold for the AI segmentation model. Its file is read as plain tensors
+  (safetensors, by QICOM's own reader): no code from the model's page is ever downloaded or run.
 - Every result carries in its receipt the exact commit it was produced from (`build_revision`)
   and whether that checkout was modified (`source_dirty`): a version names a release, it does not
   identify the software that computed the numbers.
@@ -183,6 +188,9 @@ the answer files and any text that can end up in a report.
     must be checked before sharing the copy. For exports whose names identify the patient, an
     option replaces folders and files with generic names (`folder_001`, `image_0001.dcm`, ...) in
     an `anonymized` folder, without a correspondence table.
+  - The AI segmentation, in the tool and inside the quantitative and radiomics workflows, runs on
+    this computer: neither the image nor anything derived from it is
+    sent anywhere.
   - The organised copy of DICOM files names the folders by study order, series number and
     modality, never by patient, but the files **are not anonymised**.
   - DICOM decompression rewrites the full header into every copy, patient data included: the

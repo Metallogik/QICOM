@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
+from qicom.radiomics.models import RadiomicsImage
+from qicom.radiomics.preprocessing import transfer_mask_to_image
 from qicom.radiomics.segmentation import (
     fill_mask_holes,
     grow_mask,
@@ -34,6 +36,31 @@ def compute_segmentation(
     else:
         raise ValueError(f"Unknown segmentation kind {kind!r}.")
     return expand(mask)
+
+
+def transfer_masks(
+    masks: Sequence[np.ndarray],
+    reference: RadiomicsImage,
+    comparison: RadiomicsImage,
+    *,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> list[np.ndarray | str]:
+    """Each reference mask on the comparison image, or why it has none there.
+
+    One mask that falls outside the comparison image must not cost the
+    user the others.
+    """
+    transferred: list[np.ndarray | str] = []
+    for index, mask in enumerate(masks):
+        if progress_callback is not None:
+            progress_callback(index, len(masks))
+        try:
+            transferred.append(transfer_mask_to_image(mask, reference, comparison))
+        except ValueError as exc:
+            transferred.append(str(exc))
+    if progress_callback is not None:
+        progress_callback(len(masks), len(masks))
+    return transferred
 
 
 def refine_mask(operation: str, mask: np.ndarray) -> np.ndarray:

@@ -21,6 +21,10 @@
       "branch_target": 90.0,
       "why": "a network access (the metric models), gated on consent and a pinned SHA-256"
     },
+    "qicom/segmentation/ai/weights.py": {
+      "branch_target": 90.0,
+      "why": "a network access (the AI segmentation model), started by the user and gated on a pinned SHA-256; a damaged file must be refused and removed"
+    },
     "qicom/session/recent_projects.py": {
       "branch_target": 100.0,
       "why": "writes into the user profile and must degrade rather than fail an open project. Every branch is covered, so anything less is a regression"

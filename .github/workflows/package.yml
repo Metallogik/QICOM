@@ -501,6 +501,10 @@ jobs:
               sys.exit("the bundle reports no utility tools")
           if payload["lossless_jpeg"] != "verified":
               sys.exit("the bundle cannot decode lossless-JPEG DICOM (GDCM)")
+          # Loaded only after its model was downloaded: too late to find out.
+          wanted_ai = "verified" if wanted_learned else "not-built"
+          if payload.get("ai_segmentation") != wanted_ai:
+              sys.exit(f"the bundle reports AI segmentation {payload.get('ai_segmentation')!r}")
           # Shown only after a crash, so nothing else would notice it missing.
           if payload.get("crash_report") != "verified":
               sys.exit("the bundle cannot build the crash report window")

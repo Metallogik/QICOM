@@ -10,6 +10,7 @@ from PySide6.QtGui import QPainterPath
 from qicom.gui.roi_geometry import (
     calculate_roi_slice_statistics,
     expand_slice_mask,
+    outline_of_mask,
     rasterize_path_to_mask,
 )
 
@@ -125,3 +126,37 @@ class TestExpandSliceMask:
             expand_slice_mask(
                 mask_2d, image_shape=(3, 4, 4), slice_index=-1, apply_to_all_slices=False
             )
+
+
+class TestOutlineOfMask:
+    """A mask as one freehand ROI, and an honest figure for what that loses."""
+
+    @staticmethod
+    def _disc(size: int = 200, radius: int = 80) -> np.ndarray:
+        rows, columns = np.ogrid[:size, :size]
+        return (rows - size // 2) ** 2 + (columns - size // 2) ** 2 <= radius**2
+
+    def test_a_curve_fits_in_the_points_allowed(self) -> None:
+        points, agreement = outline_of_mask(self._disc(), max_points=64)
+        assert 3 <= len(points) <= 64
+        assert agreement > 0.97
+
+    def test_a_region_at_the_border_keeps_its_pixels(self) -> None:
+        mask = np.zeros((10, 12), bool)
+        mask[:4, :5] = True
+        assert outline_of_mask(mask, max_points=64)[1] == 1.0
+
+    def test_only_the_largest_piece_is_kept(self) -> None:
+        mask = np.zeros((20, 20), bool)
+        mask[2:12, 2:12] = True
+        mask[15:20, 15:20] = True
+        points, agreement = outline_of_mask(mask, max_points=64)
+        assert max(max(point) for point in points) < 13
+        assert agreement == pytest.approx(100 / 125)
+
+    def test_an_empty_mask_has_no_outline(self) -> None:
+        assert outline_of_mask(np.zeros((8, 8), bool), max_points=64) == ([], 0.0)
+
+    def test_it_is_for_one_slice(self) -> None:
+        with pytest.raises(ValueError, match="2D"):
+            outline_of_mask(np.ones((2, 8, 8), bool), max_points=64)

@@ -1,8 +1,9 @@
 """Download one file whose exact size and SHA-256 are known before the transfer.
 
-Shared by the two places where QICOM downloads anything, both only on an
-explicit request from the user: the learned-metric checkpoints
-(qicom.metrics.learned_weights) and the application updates (qicom.updates).
+Shared by the places where QICOM downloads anything it will run or load, all
+only on an explicit request from the user: the learned-metric checkpoints
+(qicom.metrics.learned_weights), the AI segmentation model
+(qicom.segmentation.ai.weights) and the application updates (qicom.updates).
 They need the same guarantees, so they share one implementation:
 
 * the file is written to a temporary neighbour and moved into place only

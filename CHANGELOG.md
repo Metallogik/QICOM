@@ -27,6 +27,31 @@ empty between that version and yours, re-run the analysis before comparing.
 
 ### Added
 
+- **AI segmentation (experimental)**, a new utility tool. A local model proposes every region it can
+  tell apart, outlines the structure under a click (with alternatives to choose from, and points to
+  include or exclude), or shows what resembles a point; the user picks, names and saves the labels
+  in the segmenter's own format, where they can be refined. On a 3D image it asks whether to work on
+  the whole volume or only on the slice shown, saying how long it may take; a window then shows the
+  percentage, the slice and the time left, and Cancel leaves everything as it was. Regions keep
+  their number from slice to slice, and an outlined structure is followed through the volume. The
+  model is NVIDIA C-RADIOv5-B with the SAM mask decoder: it is not part of QICOM, and the tool
+  downloads it (889 MB) from the official page only when asked, at a pinned commit, verified against
+  its size and SHA-256 at every load (`qicom/segmentation/ai/`). It needs a build with PyTorch,
+  which the downloads on qicom.ch are not: there the tool says so and how to get one. It
+  runs on the CPU, with no code from the network. It knows no anatomy and has not been validated on
+  medical images.
+- **AI segmentation inside the quantitative and radiomics workflows.** The same window opens on the
+  image already loaded, and its labels become ROIs. In Quantitative, from the ROI panel of the
+  Measure stage, it works on the slice shown and each label becomes an ordinary freehand ROI
+  (editable, undoable, saved with the project); a ROI is one closed outline, so QICOM says which
+  ones lost holes or separate pieces, and how much. In Radiomics, from the new "AI" tab of the
+  ROI/VOI stage, it works on one slice or on the whole reference volume; each label becomes a
+  ROI/VOI, transferred to the comparison image in patient coordinates, whose method
+  (`ai-segmentation`), model, pinned commit and window are recorded. The model only draws: metrics
+  and features are computed from the ROI as before, and results change only for someone who chooses
+  to use such a ROI.
+- **Cancel in the tools' progress window**, for jobs that can take minutes. The window stays open,
+  saying that the job is stopping, until it really has.
 - **A window when QICOM crashes.** If a session ends without closing (a crash inside Qt, NumPy or
   a DICOM codec, a freeze the user ends from Task Manager, an exception escaping `main()`), a
   "Problem report" window opens as soon as it happens, in the user's language. It shows how the

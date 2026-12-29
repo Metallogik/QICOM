@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 from message_box_stubs import stub_message_box
 from PIL import Image
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
 
 from qicom.gui.guidance import is_next
@@ -422,6 +422,33 @@ class TestCanvas:
 
         canvas.set_roi_shape(ROI_NONE)
         assert canvas.roi_mask() is None
+
+    def test_a_click_names_the_pixel_under_it(self, qtbot: QtBot) -> None:
+        canvas = ImageCanvas()
+        qtbot.addWidget(canvas)
+        canvas.resize(600, 500)
+        canvas.show()
+        canvas.set_image(np.zeros((20, 30), np.float32))
+        QApplication.processEvents()
+        clicked: list[tuple[int, int]] = []
+        canvas.pixel_clicked.connect(lambda row, column: clicked.append((row, column)))
+        view = canvas._image_view.ui.graphicsView
+
+        for x, y in ((12.5, 7.5), (-0.5, 5.0)):  # the second is outside the image
+            position = view.mapFromScene(canvas._view_box.mapViewToScene(QPointF(x, y)))
+            qtbot.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=position)
+
+        assert clicked == [(7, 12)]
+
+    def test_markers_are_drawn_on_pixel_centres_and_cleared(self, qtbot: QtBot) -> None:
+        canvas = ImageCanvas()
+        qtbot.addWidget(canvas)
+        canvas.set_image(np.zeros((20, 30), np.float32))
+
+        canvas.set_markers([(7, 12, "#ff0000")])
+        assert [point.pos().toTuple() for point in canvas._markers.points()] == [(12.5, 7.5)]
+        canvas.set_image(None)
+        assert len(canvas._markers.points()) == 0
 
     def test_slices_and_levels(self, qtbot: QtBot) -> None:
         canvas = ImageCanvas()

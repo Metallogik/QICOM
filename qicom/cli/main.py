@@ -79,8 +79,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Also write the results table to this file (.xlsx for Excel, .md for a "
         "self-contained Markdown report meant to be pasted into an AI chat assistant, "
         "otherwise CSV). The .md report carries each metric's definition and no file "
-        "names, image headers or patient identifiers; QICOM performs no AI processing "
-        "and uploads nothing.",
+        "names, image headers or patient identifiers; QICOM does not interpret the "
+        "results with AI and uploads nothing.",
     )
     demo = subparsers.add_parser(
         "demo",

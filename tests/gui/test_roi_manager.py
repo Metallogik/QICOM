@@ -518,9 +518,11 @@ class TestRoiManagerPanelModeToolbar:
         panel.set_mode_toolbar(toolbar)
 
         # index 0 = toolbar, index 1 = the Add/Rename/Duplicate/Delete
-        # row (a layout, not a widget), index 2 = the table widget.
+        # row (a layout, not a widget), index 2 = the AI segmentation
+        # button, index 3 = the table widget.
         assert panel._root_layout.itemAt(1).layout() is not None
-        assert panel._root_layout.itemAt(2).widget() is panel._table
+        assert panel._root_layout.itemAt(2).widget() is panel._ai_button
+        assert panel._root_layout.itemAt(3).widget() is panel._table
 
 
 class TestRoiManagerPanelUnlockColumns:

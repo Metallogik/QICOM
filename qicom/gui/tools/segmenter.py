@@ -72,7 +72,7 @@ from qicom.gui.tools.image_canvas import (
     label_overlay,
 )
 from qicom.gui.tools.image_files import write_result
-from qicom.gui.tools.image_source import ImageSource, ToolImage
+from qicom.gui.tools.image_source import ImageSource, ToolImage, volume_text
 from qicom.gui.tools.job_dialog import run_job, staged
 from qicom.i18n import translator
 from qicom.segmentation.label_files import load_label_map, save_label_map
@@ -105,13 +105,6 @@ _ROI_ICONS = {
     ROI_ELLIPSE: "roi_ellipse",
     ROI_FREEHAND: "roi_freehand",
 }
-
-
-def _volume_text(voxels: int, image: ToolImage) -> str:
-    if image.geometry.known:
-        millilitres = voxels * image.geometry.voxel_volume_mm3 / 1000.0
-        return translator.tr("tools.segmenter.volume_ml", voxels=voxels, ml=f"{millilitres:.2f}")
-    return translator.tr("tools.segmenter.volume_voxels", voxels=voxels)
 
 
 def _hint() -> QLabel:
@@ -1071,7 +1064,7 @@ class SegmenterTool(QWidget):
                 color_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 if color:
                     color_item.setForeground(QColor(color))
-                size_item = QTableWidgetItem(_volume_text(counts.get(value, 0), self._image))
+                size_item = QTableWidgetItem(volume_text(counts.get(value, 0), self._image))
                 size_item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 table.setItem(row, 0, name_item)
                 table.setItem(row, 1, color_item)
@@ -1112,7 +1105,7 @@ class SegmenterTool(QWidget):
         self._preview_summary.setText(
             translator.tr(
                 "tools.segmenter.preview_summary",
-                size=_volume_text(int(self._preview.sum()), self._image),
+                size=volume_text(int(self._preview.sum()), self._image),
             )
         )
 

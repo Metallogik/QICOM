@@ -51,6 +51,13 @@ TOOLS: tuple[ToolSpec, ...] = (
         widget="qicom.gui.tools.segmenter:SegmenterTool",
     ),
     ToolSpec(
+        tool_id="ai_segmenter",
+        title_key="tools.ai.title",
+        description_key="tools.ai.description",
+        icon="sparkle",
+        widget="qicom.gui.tools.ai_segmenter:AiSegmenterTool",
+    ),
+    ToolSpec(
         tool_id="masks",
         title_key="tools.masks.title",
         description_key="tools.masks.description",

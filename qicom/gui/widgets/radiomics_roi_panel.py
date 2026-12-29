@@ -240,6 +240,7 @@ class RadiomicsSegmentationPanel(QWidget):
     cancel_preview_requested = Signal()
     auto_threshold_requested = Signal()
     seed_capture_requested = Signal()
+    ai_segmentation_requested = Signal()
     remove_requested = Signal(str)
     duplicate_requested = Signal(str)
     rename_requested = Signal(str, str)
@@ -295,6 +296,7 @@ class RadiomicsSegmentationPanel(QWidget):
         self._tools_tabs.addTab(
             self._build_semiautomatic_group(), translator.tr("radiomics.roi.semiautomatic")
         )
+        self._tools_tabs.addTab(self._build_ai_group(), translator.tr("tools.ai.workflow.tab"))
         scrolled = QWidget()
         scrolled_layout = QVBoxLayout(scrolled)
         scrolled_layout.setContentsMargins(0, 0, 0, 0)
@@ -365,6 +367,21 @@ class RadiomicsSegmentationPanel(QWidget):
         layout.addWidget(self._manual_all_slices)
         layout.addWidget(self._add_manual)
         layout.addWidget(self._manual_hint)
+        layout.addStretch(1)
+        return container
+
+    def _build_ai_group(self) -> QWidget:
+        """The third way to a ROI: the AI segmentation window, on this image."""
+        self._ai_hint = QLabel(translator.tr("tools.ai.workflow.hint"))
+        self._ai_hint.setObjectName("radiomicsToolHint")
+        self._ai_hint.setWordWrap(True)
+        self._ai_button = QPushButton(translator.tr("tools.ai.workflow.open"))
+        self._ai_button.setObjectName("primary")
+        self._ai_button.clicked.connect(self.ai_segmentation_requested)
+        container = QWidget()
+        layout = QVBoxLayout(container)
+        layout.addWidget(self._ai_hint)
+        layout.addWidget(self._ai_button)
         layout.addStretch(1)
         return container
 
@@ -942,6 +959,9 @@ class RadiomicsSegmentationPanel(QWidget):
         self._reference_only.setText(translator.tr("radiomics.roi.reference_only"))
         self._tools_tabs.setTabText(0, translator.tr("radiomics.roi.manual"))
         self._tools_tabs.setTabText(1, translator.tr("radiomics.roi.semiautomatic"))
+        self._tools_tabs.setTabText(2, translator.tr("tools.ai.workflow.tab"))
+        self._ai_hint.setText(translator.tr("tools.ai.workflow.hint"))
+        self._ai_button.setText(translator.tr("tools.ai.workflow.open"))
         for key, label in self._step_labels.items():
             label.setText(translator.tr(key))
         for label_key, value in _SEGMENTATION_METHODS:

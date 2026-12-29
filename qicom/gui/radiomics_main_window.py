@@ -44,8 +44,10 @@ from qicom.gui.radiomics_segmentation_service import (
     compute_segmentation as _compute_segmentation,
 )
 from qicom.gui.radiomics_segmentation_service import refine_mask as _refine_mask
+from qicom.gui.radiomics_segmentation_service import transfer_masks as _transfer_masks
 from qicom.gui.resources import app_icon
 from qicom.gui.theming import SUPPORTED_THEMES, theme_manager
+from qicom.gui.tools.job_dialog import run_job
 from qicom.gui.tools.workflow_menu import UtilityToolsMenu
 from qicom.gui.updates import UpdateMenuActions
 from qicom.gui.widgets.about_dialog import AboutDialog
@@ -270,6 +272,7 @@ class RadiomicsMainWindow(QMainWindow):
             panel.cancel_preview_requested.connect(self._cancel_preview)
             panel.auto_threshold_requested.connect(self._request_auto_threshold)
             panel.seed_capture_requested.connect(self._arm_seed_capture)
+            panel.ai_segmentation_requested.connect(self._open_ai_segmentation)
             panel.remove_requested.connect(self._remove_roi)
             panel.duplicate_requested.connect(self._duplicate_roi)
             panel.rename_requested.connect(self._rename_roi)
@@ -1301,6 +1304,79 @@ class RadiomicsMainWindow(QMainWindow):
         self._cancel_preview()
         self._refresh_roi_table(select=roi_id)
         self._refresh_results_state()
+
+    # -- AI segmentation --------------------------------------------------
+
+    def _open_ai_segmentation(self) -> None:
+        """The AI segmentation tool on the reference image, whole volume
+        included; each label it hands over becomes a ROI/VOI."""
+        from qicom.gui.widgets.ai_segmentation_dialog import AiSegmentationDialog, workflow_image
+
+        pair = self._require_pair()
+        if pair is None or self._segmentation_busy():
+            return
+        reference, _comparison = pair
+        panel = self.dual_image_view.reference_panel
+        dialog = AiSegmentationDialog(
+            # Physical (x, y, z) order becomes the array's (z, y, x).
+            workflow_image(reference.pixels, spacing=tuple(reversed(reference.geometry.spacing))),
+            "tools.ai.workflow.note_radiomics",
+            self,
+            levels=panel.get_levels(),
+            slice_index=panel.current_index,
+        )
+        dialog.labels_accepted.connect(self._on_ai_labels)
+        dialog.error_occurred.connect(self._report_unhandled_error)
+        dialog.open()
+
+    def _on_ai_labels(self, labels: object) -> None:
+        pair = self._require_pair()
+        if pair is None or not isinstance(labels, list):
+            return
+        run_job(
+            self,
+            translator.tr("tools.ai.workflow.transferring"),
+            _transfer_masks,
+            [label.mask for label in labels],
+            *pair,
+            on_success=lambda masks: self._add_ai_rois(labels, masks),
+            on_error=lambda message: self._show_error(
+                explained_error("errors.summary.transfer_mask", message)
+            ),
+        )
+
+    def _add_ai_rois(self, labels: list[Any], masks: list[np.ndarray | str]) -> None:
+        """Add what could be transferred; say which labels could not and why."""
+        failures: list[str] = []
+        added: str | None = None
+        for label, mask in zip(labels, masks, strict=True):
+            if isinstance(mask, str):
+                failures.append(f"{label.name}: {mask}")
+                continue
+            roi_id = f"ai-{uuid.uuid4().hex[:12]}"
+            try:
+                self.controller.add_roi(
+                    RadiomicsRoi(
+                        roi_id,
+                        self._unique_roi_name(label.name),
+                        "ai-segmentation",
+                        label.mask,
+                        mask,
+                        dict(label.parameters),
+                    )
+                )
+            except ValueError as exc:
+                failures.append(f"{label.name}: {exc}")
+                continue
+            added = roi_id
+        if added is not None:
+            self._refresh_roi_table(select=added)
+            self._refresh_results_state()
+        self.statusBar().showMessage(
+            translator.tr("tools.ai.workflow.rois_added", count=len(labels) - len(failures))
+        )
+        if failures:
+            self._show_error(explained_error("errors.summary.add_roi", "\n".join(failures)))
 
     def _request_auto_threshold(self) -> None:
         reference = self.controller.reference

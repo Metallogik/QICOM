@@ -1,0 +1,24 @@
+Source: https://github.com/facebookresearch/segment-anything
+        (commit dca509fe793f601edb92606367a655c15ac00fdf)
+
+Used by: qicom/segmentation/ai/network.py - the mask decoder, its two-way
+transformer, the neck and the point encoding of the AI segmentation tool.
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this file except in compliance with the License. You may obtain a copy of
+the License in the LICENSE file distributed with QICOM, or at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+License for the specific language governing permissions and limitations under
+the License.
+
+Changes made in QICOM: rewritten for inference only; mask prompts removed;
+positions normalised by the image's own size instead of a 1024 x 1024 canvas;
+attention computed with torch.nn.functional.scaled_dot_product_attention.

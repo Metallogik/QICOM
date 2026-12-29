@@ -118,6 +118,12 @@ def methodology_dataframe() -> pd.DataFrame:
             "predictive model is performed.",
         ),
         (
+            "Segmentation",
+            "ROIs are chosen by the user. Those with the method 'ai-segmentation' were proposed by "
+            "a general-purpose local model that has not been validated on medical images; the "
+            "model does not take part in the computation of the features.",
+        ),
+        (
             "Registration",
             "Masks are transferred in physical coordinates. A non-overlapping mask is rejected; "
             "QICOM does not perform image registration in this module.",

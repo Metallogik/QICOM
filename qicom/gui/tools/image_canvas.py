@@ -106,6 +106,7 @@ class _FreehandViewBox(WindowLevelViewBox):
 
     freehand_finished = Signal(object)  # list[QPointF] in image coordinates
     slice_step = Signal(int)
+    clicked = Signal(object)  # QPointF in image coordinates
 
     def __init__(self) -> None:
         super().__init__(lockAspect=True, invertY=True)
@@ -145,6 +146,13 @@ class _FreehandViewBox(WindowLevelViewBox):
             points, self._points = self._points, []
             self.freehand_finished.emit(points)
 
+    def mouseClickEvent(self, ev):  # type: ignore[no-untyped-def]  # noqa: N802
+        if ev.button() == Qt.MouseButton.LeftButton:
+            ev.accept()
+            self.clicked.emit(self.mapSceneToView(ev.scenePos()))
+            return
+        super().mouseClickEvent(ev)
+
     def show_polygon(self, points: list[QPointF]) -> None:
         xs = [item.x() for item in points]
         ys = [item.y() for item in points]
@@ -161,6 +169,7 @@ class ImageCanvas(QWidget):
     roi_changed = Signal()
     load_requested = Signal()
     file_dropped = Signal(str)
+    pixel_clicked = Signal(int, int)  # row, column on the current slice
 
     def __init__(self, parent: QWidget | None = None, *, roi_tools: bool = True) -> None:
         super().__init__(parent)
@@ -174,6 +183,7 @@ class ImageCanvas(QWidget):
         self._view_box = _FreehandViewBox()
         self._view_box.freehand_finished.connect(self._on_freehand_finished)
         self._view_box.slice_step.connect(self.step_slice)
+        self._view_box.clicked.connect(self._on_clicked)
         self._view_box.window_level_drag_started.connect(self._on_window_level_drag_started)
         self._view_box.window_level_dragged.connect(self._on_window_level_dragged)
         self._window_level_drag_start: tuple[float, float] | None = None
@@ -185,6 +195,9 @@ class ImageCanvas(QWidget):
         self._overlay = pg.ImageItem()
         self._overlay.setZValue(10)
         self._view_box.addItem(self._overlay)
+        self._markers = pg.ScatterPlotItem(size=15, symbol="+")
+        self._markers.setZValue(20)
+        self._view_box.addItem(self._markers, ignoreBounds=True)
         self._image_view.scene.sigMouseMoved.connect(self._on_mouse_moved)
 
         self._slider = QSlider(Qt.Orientation.Horizontal)
@@ -281,11 +294,17 @@ class ImageCanvas(QWidget):
     def levels(self) -> tuple[float, float]:
         return self._levels
 
+    def set_levels(self, low: float, high: float) -> None:
+        """Show the image through this window; `levels` follows."""
+        if self._volume is not None and high > low:
+            self._image_view.setLevels(low, high)
+
     def set_image(self, array: np.ndarray | None, *, keep_view: bool = False) -> None:
         """Show `array` (2D, or 3D sliced along axis 0); None clears the canvas."""
         self.clear_roi()
         if array is None:
             self._volume = None
+            self.set_markers([])
             self._image_view.clear()
             self._overlay.clear()
             self._slider_row.setVisible(False)
@@ -367,6 +386,23 @@ class ImageCanvas(QWidget):
         levels = self._image_view.getHistogramWidget().item.getLevels()
         if levels is not None:
             self._levels = (float(levels[0]), float(levels[1]))
+
+    def _on_clicked(self, point: QPointF) -> None:
+        data = self.slice_data()
+        if data is None:
+            return
+        row, column = int(np.floor(point.y())), int(np.floor(point.x()))
+        if 0 <= row < data.shape[0] and 0 <= column < data.shape[1]:
+            self.pixel_clicked.emit(row, column)
+
+    def set_markers(self, markers: list[tuple[float, float, str]]) -> None:
+        """Crosses at (row, column) pixels, each in its own colour."""
+        self._markers.setData(
+            [
+                {"pos": (column + 0.5, row + 0.5), "pen": pg.mkPen(color, width=3)}
+                for row, column, color in markers
+            ]
+        )
 
     def _on_mouse_moved(self, position: QPointF) -> None:
         data = self.slice_data()

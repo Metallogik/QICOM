@@ -123,7 +123,8 @@ ROI_METRIC_OPTIONS: tuple[str, ...] = (
 
 ROI_SHAPES: tuple[str, ...] = ("ellipse", "rectangle", "polygon", "freehand")
 
-_FREEHAND_MAX_FINISHED_POINTS = 64
+FREEHAND_MAX_POINTS = 64
+_FREEHAND_MAX_FINISHED_POINTS = FREEHAND_MAX_POINTS
 """Hard cap on how many points a *finished* freehand trace is allowed to
 hand to pg.PolyLineROI - see _simplify_freehand_points. pg.ROI.setPoints()
 adds handles one at a time, and each addHandle() call triggers its own

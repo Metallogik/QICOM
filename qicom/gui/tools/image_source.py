@@ -92,6 +92,14 @@ def describe(image: ToolImage) -> str:
     return translator.tr("tools.image.summary", name=image.name, size=size)
 
 
+def volume_text(voxels: int, image: ToolImage) -> str:
+    """The size of a selection: pixels, and millilitres when the spacing is known."""
+    if image.geometry.known:
+        millilitres = voxels * image.geometry.voxel_volume_mm3 / 1000.0
+        return translator.tr("tools.segmenter.volume_ml", voxels=voxels, ml=f"{millilitres:.2f}")
+    return translator.tr("tools.segmenter.volume_voxels", voxels=voxels)
+
+
 class OpenImageDialog(QDialog):
     """Folder or single image, chosen in one step: closes once a native
     picker returned a path, and cancelling that picker comes back here."""
@@ -275,4 +283,11 @@ class ImageSource(QWidget):
             self._refresh_summary()
 
 
-__all__ = ["ImageSource", "OpenImageDialog", "ToolImage", "describe", "load_tool_image"]
+__all__ = [
+    "ImageSource",
+    "OpenImageDialog",
+    "ToolImage",
+    "describe",
+    "load_tool_image",
+    "volume_text",
+]

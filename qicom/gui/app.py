@@ -113,6 +113,24 @@ def _learned_policy_probe() -> dict[str, object]:
     return {"outcome": "computed", "checkpoints_installed": installed}
 
 
+def _bundled_ai_segmentation() -> str:
+    """Build the AI segmentation network, without weights and without memory.
+
+    The tool imports it only when a model is first loaded, so a bundle that
+    left part of it out would fail after an 889 MB download.
+    """
+    if importlib.util.find_spec("torch") is None:
+        return "not-built"
+
+    import torch
+
+    from qicom.segmentation.ai.network import SegmentationNetwork
+
+    with torch.device("meta"):
+        SegmentationNetwork()
+    return "verified"
+
+
 def _bundled_reference_sets() -> list[str]:
     """Load every IBSI 1 manifest the radiomics verification window offers."""
     from qicom.radiomics.ibsi_validation import (
@@ -262,6 +280,7 @@ def _run_frozen_smoke_test(output_path: Path | None = None) -> int:
     payload = json.dumps(
         {
             "status": "ok",
+            "ai_segmentation": _bundled_ai_segmentation(),
             "crash_report": crash_report,
             "profile": profile,
             "learned_available": importlib.util.find_spec("torch") is not None,

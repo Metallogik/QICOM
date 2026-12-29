@@ -8,8 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPolygonF
+from scipy import ndimage
+from skimage.measure import approximate_polygon, find_contours
 
 from qicom.metrics.types import ImageArray
 
@@ -97,6 +99,46 @@ def rasterize_path_to_mask(path: QPainterPath, item_width: int, item_height: int
     # (unlike PyQt's sip.voidptr, it needs no manual .setsize() call).
     array = np.frombuffer(qimage.bits(), dtype=np.uint8)
     return array.reshape((item_height, qimage.bytesPerLine()))[:, :item_width] > 127
+
+
+def outline_of_mask(
+    mask: ImageArray, *, max_points: int
+) -> tuple[list[tuple[float, float]], float]:
+    """A 2D mask as the closed outline of a freehand ROI, and how well it fits.
+
+    A ROI is one closed curve, so the outline is that of the largest
+    connected piece, with its holes filled, in at most `max_points` vertices
+    ((x, y) in image coordinates). The second value is the intersection over
+    union of the outline's own pixels and `mask`: what those limits cost.
+    An empty mask, or one too thin to enclose a pixel, gives ([], 0.0).
+    """
+    selection = np.asarray(mask, dtype=bool)
+    if selection.ndim != 2:
+        raise ValueError("An outline needs a 2D mask.")
+    pieces, count = ndimage.label(selection)
+    if not count:
+        return [], 0.0
+    largest = pieces == int(np.bincount(pieces.ravel())[1:].argmax()) + 1
+    padded = np.pad(ndimage.binary_fill_holes(largest), 1).astype(np.float32)
+    # Drawn halfway between pixel centres: it encloses exactly the mask's own.
+    contour = max(find_contours(padded, 0.5), key=len)
+    outline, tolerance = contour, 0.25
+    while len(outline) > max_points + 1:
+        outline = approximate_polygon(contour, tolerance=tolerance)
+        tolerance *= 1.5
+    # Undo the padding; a pixel's centre is half a pixel into it. The last
+    # vertex repeats the first, which a closed ROI does not need.
+    points = [(float(column) - 0.5, float(row) - 0.5) for row, column in outline[:-1]]
+    if len(points) < 3:
+        return [], 0.0
+    path = QPainterPath()
+    path.addPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+    path.closeSubpath()
+    drawn = rasterize_path_to_mask(path, selection.shape[1], selection.shape[0])
+    if not drawn.any():
+        return [], 0.0
+    shared = int(np.count_nonzero(drawn & selection))
+    return points, shared / int(np.count_nonzero(drawn | selection))
 
 
 def expand_slice_mask(

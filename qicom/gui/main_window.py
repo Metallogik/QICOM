@@ -155,6 +155,11 @@ _QUANTITATIVE_STAGES = (
 )
 
 
+#: Below this overlap with the AI's own region, a ROI outline is worth a word:
+#: holes and separate pieces that one closed curve cannot hold were lost.
+_AI_OUTLINE_AGREEMENT = 0.9
+
+
 def _sanitize_filename(name: str, fallback: str = "roi") -> str:
     """A ROI's display name (or an export's base name) as a filename stem -
     see qicom.gui.file_names.safe_file_stem for what it guarantees."""
@@ -243,6 +248,7 @@ class MainWindow(QMainWindow):
             self.dual_image_view.start_freehand_draw
         )
         self.dual_image_view.freehand_roi_ready.connect(self.controller.add_freehand_roi)
+        self.roi_manager_panel.ai_segmentation_requested.connect(self._open_ai_segmentation)
         self.roi_manager_panel.delete_roi_requested.connect(self.controller.delete_roi)
         self.roi_manager_panel.duplicate_roi_requested.connect(self.controller.duplicate_roi)
         self.roi_manager_panel.rename_roi_requested.connect(self.controller.rename_roi)
@@ -910,6 +916,47 @@ class MainWindow(QMainWindow):
         self.dual_image_view.set_active_roi(roi_id)
         if roi_id is not None:
             self.line_profile_panel.clear_selection()
+
+    def _open_ai_segmentation(self) -> None:
+        """Outline structures with the AI model on the slice on screen.
+
+        One slice, not the volume: a quantitative ROI is a shape on a slice,
+        and that slice is where it is measured.
+        """
+        from qicom.gui.widgets.ai_segmentation_dialog import AiSegmentationDialog, workflow_image
+
+        panel = next(
+            (item for item in self.dual_image_view.list_panels() if item.image is not None), None
+        )
+        pixels = None if panel is None else panel.current_slice_image()
+        if panel is None or pixels is None:
+            return
+        dialog = AiSegmentationDialog(
+            workflow_image(pixels),
+            "tools.ai.workflow.note_quantitative",
+            self,
+            levels=panel.get_levels(),
+        )
+        dialog.labels_accepted.connect(self._on_ai_labels)
+        dialog.error_occurred.connect(self._report_error)
+        dialog.open()
+
+    def _on_ai_labels(self, labels: object) -> None:
+        assert isinstance(labels, list)
+        agreement = self.controller.add_mask_rois([(label.name, label.mask) for label in labels])
+        added = sum(value > 0 for value in agreement.values())
+        self.statusBar().showMessage(translator.tr("tools.ai.workflow.rois_added", count=added))
+        poor = [
+            f"{name}: {round(100 * value)} %"
+            for name, value in agreement.items()
+            if value < _AI_OUTLINE_AGREEMENT
+        ]
+        if poor:
+            QMessageBox.information(
+                self,
+                translator.tr("tools.ai.title"),
+                translator.tr("tools.ai.workflow.outline_differs", rois="\n".join(poor)),
+            )
 
     def _on_line_selected(self, line_id: object) -> None:
         """The mirror image of _on_roi_selected - see its docstring."""

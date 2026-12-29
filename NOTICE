@@ -52,3 +52,22 @@ under CC BY 4.0 and fitted on the TCIA collection LDCT-and-Projection-data
 requires are in notices/RIQE-MODEL.txt (next to this file in a desktop bundle),
 in qicom/metrics/models/RIQE-MODEL.txt (next to the model in an installed
 package) and in packaging/notices/ in the source tree.
+
+
+ADAPTED SOURCE CODE
+-------------------
+
+The mask decoder of the AI segmentation tool (qicom/segmentation/ai/network.py)
+is adapted from Segment Anything, Copyright (c) Meta Platforms, Inc. and
+affiliates, Apache License 2.0. Its notice and the changes made are in
+notices/SEGMENT-ANYTHING.txt (next to this file in a desktop bundle) and in
+packaging/notices/ in the source tree.
+
+
+MODEL DOWNLOADED ON REQUEST
+---------------------------
+
+QICOM does not include or redistribute the model of the AI segmentation tool,
+NVIDIA C-RADIOv5-B (https://huggingface.co/nvidia/C-RADIOv5-B). The user can
+download it from NVIDIA's own page, under the NVIDIA Open Model License.
+QICOM is not affiliated with, sponsored by, or endorsed by NVIDIA or Meta.

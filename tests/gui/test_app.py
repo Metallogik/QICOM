@@ -226,6 +226,8 @@ def test_frozen_smoke_path_checks_current_full_environment(capsys) -> None:
     from qicom.gui.tools.catalog import TOOLS
 
     assert payload["tools"] == [spec.tool_id for spec in TOOLS]
+    has_torch = importlib.util.find_spec("torch") is not None
+    assert payload["ai_segmentation"] == ("verified" if has_torch else "not-built")
 
 
 def test_the_smoke_fails_when_the_bundle_lacks_a_tool(monkeypatch: pytest.MonkeyPatch) -> None:

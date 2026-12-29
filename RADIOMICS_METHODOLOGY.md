@@ -169,6 +169,12 @@ a size limit. See [OPERATIONS_SCHEMAS.md](OPERATIONS_SCHEMAS.md) for schema vers
 
 ## Deliberate limits
 
-No automatic registration, deep-learning segmentation, universal clinical threshold, LASSO,
-Rad-Score, clinical ROC/AUC or predictive model is implemented. Results remain research/QC
+No automatic registration, universal clinical threshold, LASSO, Rad-Score, clinical ROC/AUC or
+predictive model is implemented. No segmentation is accepted automatically either: the optional AI
+segmentation proposes regions, and a ROI/VOI exists only once the user has chosen and named one. It
+comes from a general-purpose 2D model (NVIDIA C-RADIOv5-B with the SAM mask decoder) that has not been
+validated on medical images; the outline depends on the window and level shown, and features depend on
+the outline. Such a ROI is recorded with the method `ai-segmentation` and, among its parameters, the
+model, its pinned commit, the window and the detail, so that it can be told apart from a manual
+one. Report it as such, and assess the stability of the features to the segmentation. Results remain research/QC
 outputs that require design-aware interpretation and independent validation.

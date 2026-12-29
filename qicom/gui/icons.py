@@ -231,6 +231,17 @@ def _draw_tune(p: QPainter, r: QRectF) -> None:
         p.drawEllipse(QPointF(hx, y), handle_radius, handle_radius)
 
 
+def _draw_sparkle(p: QPainter, r: QRectF) -> None:
+    """A large and a small four-pointed star: the usual mark for AI features."""
+    for x, y, size in ((0.4, 0.58, 0.42), (0.82, 0.2, 0.2)):
+        center = QPointF(r.left() + r.width() * x, r.top() + r.height() * y)
+        reach = r.width() * size
+        path = QPainterPath(QPointF(center.x(), center.y() - reach))
+        for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+            path.quadTo(center, QPointF(center.x() + dx * reach, center.y() + dy * reach))
+        p.drawPath(path)
+
+
 def _draw_roi_ellipse(p: QPainter, r: QRectF) -> None:
     p.drawEllipse(r)
 
@@ -563,6 +574,7 @@ _DRAW_FUNCS: dict[str, Callable[[QPainter, QRectF], None]] = {
     "reset_levels": _draw_reset_levels,
     "tune": _draw_tune,
     "toolbox": _draw_toolbox,
+    "sparkle": _draw_sparkle,
     "eye_off": _draw_eye_off,
     "compare": _draw_compare,
     "decompress": _draw_decompress,

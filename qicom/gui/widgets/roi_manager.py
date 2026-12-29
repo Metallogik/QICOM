@@ -94,6 +94,7 @@ class _RoiRow:
 class RoiManagerPanel(QWidget):
     add_roi_requested = Signal(str)  # shape_type - the 3 "instant default shape" types
     start_freehand_roi_requested = Signal()  # arms live mouse-driven drawing instead
+    ai_segmentation_requested = Signal()  # outline a structure with the AI model
     delete_roi_requested = Signal(int)  # roi_id
     duplicate_roi_requested = Signal(int)  # roi_id (of the source ROI)
     rename_roi_requested = Signal(int, str)  # roi_id, new name
@@ -155,13 +156,18 @@ class RoiManagerPanel(QWidget):
         button_row.addWidget(self._duplicate_button)
         button_row.addWidget(self._delete_button)
 
+        self._ai_button = QPushButton()
+        self._ai_button.setEnabled(False)
+        self._ai_button.clicked.connect(self.ai_segmentation_requested)
+
         # Top-to-bottom: [mode toolbar, inserted later by set_mode_toolbar]
-        # -> Add/Rename/Duplicate/Delete -> table. Keeping every ROI-related
+        # -> Add/Rename/Duplicate/Delete -> AI segmentation -> table. Keeping every ROI-related
         # control (which shape to draw, row actions, and the results
         # themselves) in one panel instead of a separate floating toolbar
         # at the top of the whole window.
         self._root_layout = QVBoxLayout(self)
         self._root_layout.addLayout(button_row)
+        self._root_layout.addWidget(self._ai_button)
         self._root_layout.addWidget(self._table)
 
         translator.on_language_changed(self.retranslate_ui)
@@ -193,6 +199,7 @@ class RoiManagerPanel(QWidget):
         imageless panel" fix - this stops the confusing case at its
         source instead)."""
         self._images_loaded = loaded
+        self._ai_button.setEnabled(loaded)
         self._update_add_button_enabled()
 
     def _update_add_button_enabled(self) -> None:
@@ -615,6 +622,8 @@ class RoiManagerPanel(QWidget):
                     translator.tr("roi_manager.column_unlock_panel_tooltip", panel=label)
                 )
         self._add_button.setText(translator.tr("roi_manager.add"))
+        self._ai_button.setText(translator.tr("tools.ai.workflow.open"))
+        self._ai_button.setToolTip(translator.tr("tools.ai.workflow.open_tooltip"))
         self._rename_button.setText(translator.tr("roi_manager.rename"))
         self._duplicate_button.setText(translator.tr("roi_manager.duplicate"))
         self._delete_button.setText(translator.tr("roi_manager.delete"))

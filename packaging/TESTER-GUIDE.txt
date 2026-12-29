@@ -147,8 +147,7 @@ selection window.
 Linux (x86-64)
 --------------
 The verified local reference is Ubuntu 24.04 with glibc 2.39. The bundle
-is built on the ubuntu-latest runner: check the actual version stated for
-the build. An archive built on a recent distribution is not guaranteed to
+is built on the ubuntu-24.04 runner, with that same glibc. An archive built on a recent distribution is not guaranteed to
 work on an older one; the system glibc is not included. Linux ARM and
 32-bit bundles are not supported.
 

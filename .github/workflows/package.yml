@@ -184,7 +184,7 @@ jobs:
           all='[
             {"os":"macos-15","platform":"macos","artifact":"QICOM-macos-arm64","extension":".zip"},
             {"os":"windows-latest","platform":"windows","artifact":"QICOM-windows-x64","extension":".zip"},
-            {"os":"ubuntu-latest","platform":"linux","artifact":"QICOM-linux-x64","extension":".tar.gz"}
+            {"os":"ubuntu-24.04","platform":"linux","artifact":"QICOM-linux-x64","extension":".tar.gz"}
           ]'
           if [ "$SELECTION" = "all" ]; then
             selected=$(jq -c . <<<"$all")
@@ -214,7 +214,9 @@ jobs:
         # architecture stays predictable: it produces an Apple Silicon (arm64)
         # build, which will NOT run on an Intel Mac. Add a macos-13 entry to
         # the `select` job if an Intel bundle is ever needed. (macos-14 was
-        # retired by GitHub in October 2026.)
+        # retired by GitHub in October 2026.) ubuntu-24.04 is pinned because the
+        # .deb requires at least the glibc of its runner: ubuntu-latest moved to
+        # 26.04, and its package no longer installed on Ubuntu 24.04.
         include: ${{ fromJSON(needs.select.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
@@ -313,10 +315,14 @@ jobs:
           "$venv_bin/python" packaging/bootstrap_environment.py
           "$venv_bin/python" -m pip install "pip-audit>=2.7,<3"
           mkdir -p build/audit
-          "$venv_bin/python" -m pip_audit $paths --format json --output build/audit/packaging.json
+          # The one accepted advisory: see "Accepted advisories" in SECURITY.md.
+          # Remove it here and in packaging/check_ci.py once Pillow ships the fix.
+          ignored="--ignore-vuln CVE-2026-137940"
+          "$venv_bin/python" -m pip_audit $paths $ignored \
+            --format json --output build/audit/packaging.json
           # The same inventory as a CycloneDX SBOM, published next to the bundle
           # it describes (the upload below takes every "<artifact>.*" file).
-          "$venv_bin/python" -m pip_audit $paths --format cyclonedx-json \
+          "$venv_bin/python" -m pip_audit $paths $ignored --format cyclonedx-json \
             --output "${{ matrix.artifact }}.sbom.cdx.json"
       - name: Publish packaging dependency audit
         if: ${{ always() && hashFiles('build/audit/packaging.json') != '' }}

@@ -104,6 +104,37 @@ def test_audit_failure_stops_the_full_check(
     assert calls[1][:2] == ("-m", "pip_audit")
 
 
+def test_every_audit_accepts_only_the_documented_advisory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    accepted = ["CVE-2026-137940"]
+    audit = _script("check_ci.py")["audit"]
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setitem(audit.__globals__, "run", lambda *args: calls.append(args))
+    monkeypatch.setitem(audit.__globals__, "REPO_ROOT", tmp_path)
+    monkeypatch.setitem(audit.__globals__, "check_toolchain", lambda: None)
+    audit()
+    assert re.findall(r"--ignore-vuln (\S+)", " ".join(calls[1])) == accepted
+
+    step = next(
+        step
+        for step in _jobs("package.yml")["package"]["steps"]
+        if step.get("name") == "Audit the packaging environment"
+    )
+    assert re.findall(r"--ignore-vuln ([\w-]+)", step["run"]) == accepted
+    assert step["run"].count("-m pip_audit $paths $ignored") == 2
+    assert "CVE-2026-137940" in (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
+
+
+def test_the_code_behind_the_accepted_advisory_stays_unused() -> None:
+    users = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in (REPO_ROOT / "qicom").rglob("*.py")
+        if "ImageMath" in path.read_text(encoding="utf-8")
+    ]
+    assert users == [], "Pillow's ImageMath is used: CVE-2026-137940 can no longer be accepted"
+
+
 @pytest.mark.parametrize("profile", ["base", "full"])
 def test_test_phase_measures_before_enforcing_and_keeps_both_entry_points(
     profile: str, monkeypatch: pytest.MonkeyPatch

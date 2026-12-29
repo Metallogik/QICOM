@@ -203,6 +203,22 @@ the answer files and any text that can end up in a report.
 - The local database and the projects are not encrypted at rest. Use disk encryption and
   operating-system access controls when they contain sensitive data.
 
+## Accepted advisories
+
+`pip-audit` stops every build on a known vulnerability. An exception names one advisory, and only
+while no fixed release exists and QICOM does not reach the affected code. All others still stop
+the build.
+
+- **CVE-2026-137940** (GHSA-rr9w-vmjp-9cg9), Pillow 13.0.0 and earlier: dividing, or taking the
+  remainder of, 32-bit integer images with `ImageMath` can crash the process when the divisor is
+  -1. It discloses and alters nothing. QICOM does not use `ImageMath` (a test checks it), and no
+  other module of Pillow 13.0.0 does. The fix is merged upstream but not released; Pillow 13.1.0
+  is planned for 2 January 2027.
+  **Remove this exception as soon as a fixed Pillow is released**: raise the minimum version in
+  `pyproject.toml` and `requirements/base.txt`, run
+  `python packaging/generate_locks.py --upgrade-package pillow`, and delete the advisory from
+  `packaging/check_ci.py`, `.github/workflows/package.yml` and this section.
+
 ## Reporting
 
 Do not include clinical images, personal data, keys or credentials in a report. Provide a minimal

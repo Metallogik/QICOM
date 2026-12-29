@@ -653,6 +653,13 @@ empty between that version and yours, re-run the analysis before comparing.
 
 ### Fixed
 
+- **The packages build again.** The dependency audit stopped every bundle on CVE-2026-137940, a
+  crash in Pillow's `ImageMath` with no fixed release yet. QICOM does not use `ImageMath`, so that
+  single advisory is accepted until Pillow releases the fix; any other still stops the build
+  (`SECURITY.md`, "Accepted advisories").
+- **The Linux packages support Ubuntu 24.04 again.** They were built on `ubuntu-latest`, which
+  moved to Ubuntu 26.04: the `.deb` then required glibc 2.43 and Ubuntu 24.04 refused it. They are
+  now built on `ubuntu-24.04`.
 - **The air ROI is optional again for the calculation.** With "Exclude the air" on and no green
   ROI placed, Calculate stopped with "Create the green air ROI first" and produced no
   measurement. It also happened when reopening a saved analysis with the exclusion on: the

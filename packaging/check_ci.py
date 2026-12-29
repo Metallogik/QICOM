@@ -21,6 +21,11 @@ from packaging.requirements import Requirement
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = runpy.run_path(str(REPO_ROOT / "packaging" / "bootstrap_environment.py"))
 
+# Advisories accepted because no fixed release exists and QICOM never reaches
+# the affected code: see "Accepted advisories" in SECURITY.md. Remove each one,
+# here and in .github/workflows/package.yml, as soon as its fix is released.
+ACCEPTED_ADVISORIES = ("CVE-2026-137940",)  # Pillow, ImageMath
+
 
 def check_toolchain() -> None:
     problems = []
@@ -51,7 +56,8 @@ def audit() -> None:
     output.unlink(missing_ok=True)
     check_toolchain()
     run("-m", "pip", "check")
-    run("-m", "pip_audit", "--format", "json", "--output", str(output))
+    ignored = [text for name in ACCEPTED_ADVISORIES for text in ("--ignore-vuln", name)]
+    run("-m", "pip_audit", *ignored, "--format", "json", "--output", str(output))
 
 
 def static_checks() -> None:

@@ -50,7 +50,7 @@ PROFILES: dict[str, tuple[str, ...]] = {
 #: PyTorch's CPU-only wheels, as the packaging workflow always has; macOS arm64
 #: has no CUDA variant, so PyPI's build is already the right one there.
 PLATFORMS: dict[str, str] = {
-    "linux": "x86_64-manylinux_2_39",  # ubuntu-latest (24.04, glibc 2.39)
+    "linux": "x86_64-manylinux_2_39",  # ubuntu-24.04 (glibc 2.39)
     "windows": "x86_64-pc-windows-msvc",
     "macos": "aarch64-apple-darwin",
 }

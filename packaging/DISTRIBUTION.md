@@ -23,7 +23,7 @@ includes its interpreter; the recipient does not need to install Python.
 | --- | --- | --- |
 | Windows x86-64 | Qt 6.6 and 6.11 list Windows 10 **1809 or later** and Windows 11. This is the GUI dependency floor; the chosen Python and native libraries must also support the OS. Windows 7/8/8.1 and 32-bit Windows are outside the desktop target. | The bundle job uses `windows-latest` x64. It smoke-tests the frozen executable on that runner, not on Windows 10 and 11 desktops separately. Those desktop versions remain expected compatibility, not independently tested QICOM environments. |
 | macOS Apple Silicon (`arm64`) | The QICOM bundle target is **macOS 14 arm64**, matching `macos-14`. Older macOS is not a verified bundle target: Qt 6.6 supported macOS 11–14, but the PySide6-Essentials 6.11.2 wheel already requires macOS 13+. Other native wheels may raise this floor. | A native arm64 build and frozen smoke test are configured on macOS 14. Compatibility with newer macOS is expected but requires a check on the recipient's OS. No Intel or universal QICOM bundle is configured. |
-| Linux x86-64 | The local verified source environment is **Ubuntu 24.04, glibc 2.39**. Packaging uses `ubuntu-latest`; no older-distribution minimum for its resulting bundle is certified. Qt's wheel floor alone is insufficient to determine the bundle floor. | Linux runs the source suite and has a native bundle/smoke job. Other distributions, older glibc, Wayland-specific behavior and actual display drivers are not covered merely by an offscreen pass. |
+| Linux x86-64 | The local verified source environment is **Ubuntu 24.04, glibc 2.39**. Packaging uses `ubuntu-24.04`; no older-distribution minimum for its resulting bundle is certified. Qt's wheel floor alone is insufficient to determine the bundle floor. | Linux runs the source suite and has a native bundle/smoke job. Other distributions, older glibc, Wayland-specific behavior and actual display drivers are not covered merely by an offscreen pass. |
 
 The Qt floors come from the versioned
 [Qt 6.6 platform table](https://doc.qt.io/archives/qt-6.6/supported-platforms.html),
@@ -37,9 +37,11 @@ Even a Qt minor update can change the OS floor: the Qt 6.11 table identifies
 Qt 6.12 as the last series planned to support Windows 10. The `<7` constraint
 therefore does not promise Windows 10 support for every future allowed version.
 
-`ubuntu-latest` and `windows-latest` are moving labels. At this review the
+`ubuntu-latest` and `windows-latest` are moving labels: `ubuntu-latest` moved to
+Ubuntu 26.04 (glibc 2.43) in late 2026, and the `.deb` built there no longer installed on
+Ubuntu 24.04. The Linux bundle is therefore built on the pinned `ubuntu-24.04`. The
 [GitHub runner image table](https://github.com/actions/runner-images#available-images)
-maps them to Ubuntu 24.04 x64 and Windows Server 2025 x64. Record the actual image
+lists what each label maps to. Record the actual image
 version from each run's setup log; a Windows Server smoke result is not a
 Windows 10/11 desktop test. `macos-14` fixes the OS major version and architecture,
 but its installed toolchain and dependency resolution can still change.
@@ -100,7 +102,7 @@ that a particular run completed successfully.
 | `test` | `ubuntu-latest` x64 / 3.12 | Full source suite, offscreen GUI tests, static gates, branch coverage, learned checkpoints and IBSI reference checks |
 | `package` — `QICOM-windows-x64` | `windows-latest` x64 / 3.12 | Native frozen build, attribution check, smoke checks and Windows executable metadata; the same bundle as an Inno Setup wizard (`QICOM-Setup.exe`, `packaging/build_windows_installer.py`, Program Files by default), installed silently for all users, smoke-tested from the installation folder and uninstalled again; `QICOM-windows-x64.zip` carries that installer and a README, `QICOM-windows-x64-portable.zip` the bundle folder itself |
 | `package` — `QICOM-macos-arm64` | `macos-14` arm64 / 3.12 | Native frozen build, attribution check and smoke checks |
-| `package` — `QICOM-linux-x64` | `ubuntu-latest` x64 / 3.12 | Native frozen build, attribution check and smoke checks; the same bundle as a `.deb`, installed with `apt-get`, smoke-tested through the installed `qicom` command, verified with `dpkg --verify` and removed again |
+| `package` — `QICOM-linux-x64` | `ubuntu-24.04` x64 / 3.12 | Native frozen build, attribution check and smoke checks; the same bundle as a `.deb`, installed with `apt-get`, smoke-tested through the installed `qicom` command, verified with `dpkg --verify` and removed again |
 | `ibsi-gate` | `ubuntu-latest` x64 / 3.12 | Tag-only reference gate; manual package runs skip this job |
 
 Tag packaging selects all three platforms, full profile and learned libraries.

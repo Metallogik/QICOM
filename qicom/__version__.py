@@ -12,4 +12,4 @@ Bump to the stable number in the release commit, together with
 pyproject.toml, CITATION.cff and the changelog section it names.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0.dev0"

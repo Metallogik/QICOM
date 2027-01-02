@@ -16,10 +16,9 @@ authors:
     given-names: Fabio
     city: Lugano
     country: CH
-version: 1.1.0
-# Only a release carries this field: the commit that reopens development
-# removes it again, because a .dev version was never released (VERSIONING.md).
-date-released: "2027-01-02"
+version: 1.2.0.dev0
+# No date-released: only a release carries that field, and the release commit
+# adds it with its own date (see VERSIONING.md). 1.1.0 was 2027-01-02.
 license: Apache-2.0
 repository-code: "https://github.com/Metallogik/QICOM"
 url: "https://github.com/Metallogik/QICOM"

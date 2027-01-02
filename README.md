@@ -888,7 +888,7 @@ For published work, cite the article first — see
 exact version used:
 
 ```
-Mattiussi, F. (2027). QICOM — Quality Image COMparator (Version 1.1.0)
+Mattiussi, F. (2027). QICOM — Quality Image COMparator (Version 1.2.0.dev0)
 [Computer software]. https://github.com/Metallogik/QICOM
 ```
 

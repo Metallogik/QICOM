@@ -14,9 +14,11 @@ So while it runs, each session keeps three files in the user's state directory:
   drops the lock with the process, however it ends, so a marker whose lock is free belongs to a
   session that is gone - and a second QICOM open at the same time is never taken for a crashed
   one.
-* ``<id>.fault`` - where faulthandler writes the Python stack of every thread when the process
-  dies on a fatal signal or exception, and when the GUI thread stops responding for
-  FREEZE_TIMEOUT_SECONDS.
+* ``<id>.fault`` - the Python stack of every thread: written by faulthandler when the process
+  dies on a fatal signal or exception, and by a thread of QICOM's own when the GUI thread stops
+  responding for FREEZE_TIMEOUT_SECONDS. That second one must not be faulthandler's
+  dump_traceback_later(): it reads the stacks without the GIL, while the code it describes is
+  still running, and on Windows that ended with an access violation sessions that were only slow.
 
 The crash watcher (qicom.desktop_entry) waits on the lock and reports a crash as soon as it
 happens; the next start reports whatever the watcher could not. Qt-free on purpose: the watcher
@@ -32,10 +34,12 @@ import os
 import re
 import secrets
 import sys
+import threading
 import time
+import traceback
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import IO, Any
@@ -71,9 +75,9 @@ _WATCH_POLL_SECONDS = 0.25
 _MAIL_SUMMARY_PROBLEMS = 5
 
 # What faulthandler writes first: on a fatal signal ("Fatal Python error:
-# Segmentation fault"), on a fatal Windows exception ("Windows fatal
-# exception: access violation"), and when the watchdog fires ("Timeout
-# (0:00:10)!").
+# Segmentation fault") and on a fatal Windows exception ("Windows fatal
+# exception: access violation"). The freeze watchdog writes "Timeout
+# (0:00:10)!", as faulthandler's own timer does.
 _NATIVE_FAULT = re.compile(r"^(?:Fatal Python error|Windows fatal exception): .+$", re.MULTILINE)
 _FREEZE_DUMP = re.compile(r"^Timeout \([0-9:.]+\)!$", re.MULTILINE)
 
@@ -212,6 +216,92 @@ def _remove(path: Path) -> None:
 # -- The running session -------------------------------------------------
 
 
+def _format_stacks(*, skip_thread: int) -> str:
+    """Every other thread's stack, laid out as faulthandler does. The caller
+    holds the GIL, so no frame can change or be freed while it is read."""
+    lines: list[str] = []
+    for identifier, top in sys._current_frames().items():
+        if identifier == skip_thread:
+            continue
+        lines.append(f"Thread 0x{identifier:08x} (most recent call first):")
+        for frame, line_number in traceback.walk_stack(top):
+            code = frame.f_code
+            lines.append(f'  File "{code.co_filename}", line {line_number} in {code.co_name}')
+        lines.append("")
+    return "\n".join(lines)
+
+
+class _FreezeWatchdog:
+    """Writes every thread's stack when beat() is not called in time.
+
+    An ordinary daemon thread, so a slow session survives being described
+    (see the module's docstring). The price: code that never releases the
+    GIL is not caught, and such a session reads as an unexpected exit.
+    """
+
+    def __init__(self, stream: IO[str]) -> None:
+        self._stream = stream
+        self._condition = threading.Condition()
+        self._timeout = 0.0
+        self._deadline = 0.0
+        self._written = False
+        self._stopped = False
+        self._thread: threading.Thread | None = None
+
+    def beat(self, timeout: float) -> None:
+        with self._condition:
+            if self._stopped:
+                return
+            if self._written:
+                self._erase()
+            self._timeout = timeout
+            self._deadline = time.monotonic() + timeout
+            if self._thread is None:
+                self._thread = threading.Thread(
+                    target=self._watch, name="qicom-freeze-watchdog", daemon=True
+                )
+                self._thread.start()
+            self._condition.notify()
+
+    def stop(self) -> None:
+        """Once this returns, the stream is not written to any more."""
+        with self._condition:
+            self._stopped = True
+            self._condition.notify()
+
+    def _watch(self) -> None:
+        with self._condition:
+            while not self._stopped:
+                remaining = self._deadline - time.monotonic()
+                if self._written:
+                    self._condition.wait()
+                elif remaining > 0:
+                    self._condition.wait(remaining)
+                else:
+                    self._write()
+
+    def _write(self) -> None:
+        self._written = True  # also when it fails: once per freeze
+        try:
+            self._stream.write(
+                f"Timeout ({timedelta(seconds=self._timeout)})!\n"
+                + _format_stacks(skip_thread=threading.get_ident())
+            )
+            self._stream.flush()
+        except (OSError, ValueError):
+            pass
+
+    def _erase(self) -> None:
+        """The session answered again: it was slow, and however it ends later,
+        this is not why."""
+        self._written = False
+        try:
+            self._stream.seek(0)
+            self._stream.truncate()
+        except (OSError, ValueError):
+            pass
+
+
 class SessionGuard:
     """The running session's side: create its files, hold the lock, and
     remove them on a normal exit (end)."""
@@ -230,6 +320,7 @@ class SessionGuard:
         self._fault_stream = fault_stream
         self._marker = marker
         self._capture_faults = capture_faults
+        self._watchdog = _FreezeWatchdog(fault_stream)
         self._ended = False
 
     @classmethod
@@ -305,7 +396,7 @@ class SessionGuard:
         """Called from the GUI thread every few seconds: each call pushes the
         dump back, so it is written only when that thread stops calling."""
         if self._capture_faults and not self._ended:
-            faulthandler.dump_traceback_later(timeout, repeat=False, file=self._fault_stream)
+            self._watchdog.beat(timeout)
 
     def end(self) -> None:
         """The session is closing normally. The marker goes first: once it
@@ -313,8 +404,8 @@ class SessionGuard:
         if self._ended:
             return
         self._ended = True
+        self._watchdog.stop()
         if self._capture_faults:
-            faulthandler.cancel_dump_traceback_later()
             faulthandler.disable()
         _remove(self.marker_path)
         self._fault_stream.close()

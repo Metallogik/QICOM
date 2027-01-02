@@ -530,6 +530,33 @@ regardless of exactly what's directly behind the label."""
 _ROI_LABEL_OPTS = {"color": ROI_LABEL_TEXT_COLOR, "fill": _ROI_LABEL_FILL}
 
 
+class _PolygonROI(pg.PolyLineROI):
+    """pg.PolyLineROI whose points are set in one step.
+
+    Upstream, every handle added recomputes the state of all those before it
+    and announces a change: quadratic work, and most of the time a freehand
+    ROI took to appear. Here the whole outline is one change.
+    """
+
+    _setting_points = False
+
+    def setPoints(  # noqa: N802
+        self, points: Sequence[tuple[float, float]], closed: bool | None = None
+    ) -> None:
+        self.prepareGeometryChange()
+        self._setting_points = True
+        try:
+            super().setPoints(points, closed=closed)
+        finally:
+            self._setting_points = False
+        self.lastState = None  # what stateChanged() compares with: always announce
+        self.stateChanged(finish=True)
+
+    def stateChanged(self, finish: bool = True) -> None:  # noqa: N802
+        if not self._setting_points:
+            super().stateChanged(finish=finish)
+
+
 def _make_roi(
     shape_type: str,
     pos: tuple[float, float],
@@ -546,7 +573,7 @@ def _make_roi(
         x, y = pos
         w, h = size
         default_points = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
-        return pg.PolyLineROI(default_points, closed=True, pen=pen)
+        return _PolygonROI(default_points, closed=True, pen=pen)
     if shape_type == "freehand":
         # `points`, when given, is the user's own traced path (see
         # DualImageView.start_freehand_draw) - closed=True auto-draws the
@@ -561,7 +588,7 @@ def _make_roi(
             x, y = pos
             w, h = size
             points = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
-        return pg.PolyLineROI(points, closed=True, pen=pen)
+        return _PolygonROI(points, closed=True, pen=pen)
     raise ValueError(f"Unknown ROI shape_type {shape_type!r}; supported: {ROI_SHAPES}")
 
 

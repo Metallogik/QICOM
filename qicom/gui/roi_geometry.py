@@ -115,9 +115,14 @@ def outline_of_mask(
     selection = np.asarray(mask, dtype=bool)
     if selection.ndim != 2:
         raise ValueError("An outline needs a 2D mask.")
-    pieces, count = ndimage.label(selection)
-    if not count:
+    rows, columns = np.flatnonzero(selection.any(axis=1)), np.flatnonzero(selection.any(axis=0))
+    if not rows.size:
         return [], 0.0
+    # Only the part of the image the mask occupies: the rest costs time and
+    # changes nothing.
+    top, left = int(rows[0]), int(columns[0])
+    selection = selection[top : int(rows[-1]) + 1, left : int(columns[-1]) + 1]
+    pieces, _count = ndimage.label(selection)
     largest = pieces == int(np.bincount(pieces.ravel())[1:].argmax()) + 1
     padded = np.pad(ndimage.binary_fill_holes(largest), 1).astype(np.float32)
     # Drawn halfway between pixel centres: it encloses exactly the mask's own.
@@ -138,7 +143,8 @@ def outline_of_mask(
     if not drawn.any():
         return [], 0.0
     shared = int(np.count_nonzero(drawn & selection))
-    return points, shared / int(np.count_nonzero(drawn | selection))
+    agreement = shared / int(np.count_nonzero(drawn | selection))
+    return [(x + left, y + top) for x, y in points], agreement
 
 
 def expand_slice_mask(

@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "AI は基準画像の 1 スライスまたはボリューム全体で動作します。各ラベルは ROI/VOI になり、比較画像にも転送されます。試験的な機能のため、特徴量を抽出する前に輪郭を確認してください。",
   "tools.ai.workflow.discard": "ラベルはまだ ROI として使われていません。閉じて破棄しますか？",
   "tools.ai.workflow.transferring": "領域を比較画像に転送しています...",
+  "tools.ai.workflow.adding_rois": "領域を ROI として追加しています...",
   "tools.ai.workflow.rois_added": "AI セグメンテーションから追加した ROI：{count}。",
   "tools.ai.workflow.outline_differs": "ROI は 1 本の閉じた輪郭です。穴や離れた部分は保持されず、細すぎる領域は追加できません。次の ROI は AI が見つけた領域と異なります（重なり）：\n\n{rois}\n\n計測の前に確認してください。0 % は ROI が追加されなかったことを意味します。",
   "tools.canvas.slice": "スライス {index} / {count}",

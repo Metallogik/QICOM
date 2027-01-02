@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "The AI works on the reference image, on one slice or on the whole volume. Each label becomes a ROI/VOI and is carried over to the comparison image. Experimental: check the outline before extracting features.",
   "tools.ai.workflow.discard": "The labels have not been used as ROIs. Close and lose them?",
   "tools.ai.workflow.transferring": "Applying the regions to the comparison image...",
+  "tools.ai.workflow.adding_rois": "Adding the regions as ROIs...",
   "tools.ai.workflow.rois_added": "ROIs added from the AI segmentation: {count}.",
   "tools.ai.workflow.outline_differs": "A ROI is one closed outline: holes and separate pieces are not kept, and a region that is too thin cannot be added. These differ from what the AI found (overlap):\n\n{rois}\n\nCheck them before measuring; 0 % means that the ROI was not added.",
   "tools.canvas.slice": "Slice {index} / {count}",

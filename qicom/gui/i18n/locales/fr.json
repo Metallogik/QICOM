@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "L'IA travaille sur l'image de référence, sur une coupe ou sur tout le volume. Chaque étiquette devient une ROI/VOI et est reportée sur l'image de comparaison. Expérimental : vérifiez le contour avant d'extraire les caractéristiques.",
   "tools.ai.workflow.discard": "Les étiquettes n'ont pas été utilisées comme ROI. Fermer et les perdre ?",
   "tools.ai.workflow.transferring": "Report des régions sur l'image de comparaison...",
+  "tools.ai.workflow.adding_rois": "Ajout des régions comme ROI...",
   "tools.ai.workflow.rois_added": "ROI ajoutées depuis la segmentation par IA : {count}.",
   "tools.ai.workflow.outline_differs": "Une ROI est un seul contour fermé : les trous et les morceaux séparés ne sont pas conservés, et une région trop fine ne peut pas être ajoutée. Celles-ci diffèrent de ce que l'IA a trouvé (recouvrement) :\n\n{rois}\n\nVérifiez-les avant de mesurer ; 0 % signifie que la ROI n'a pas été ajoutée.",
   "tools.canvas.slice": "Coupe {index} / {count}",

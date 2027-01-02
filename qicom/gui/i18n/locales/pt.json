@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "A IA trabalha na imagem de referência, num corte ou em todo o volume. Cada rótulo torna-se uma ROI/VOI e é transposto para a imagem de comparação. Experimental: verifique o contorno antes de extrair as características.",
   "tools.ai.workflow.discard": "Os rótulos não foram usados como ROI. Fechar e perdê-los?",
   "tools.ai.workflow.transferring": "A transpor as regiões para a imagem de comparação...",
+  "tools.ai.workflow.adding_rois": "Adicionando as regiões como ROI...",
   "tools.ai.workflow.rois_added": "ROI adicionadas a partir da segmentação com IA: {count}.",
   "tools.ai.workflow.outline_differs": "Uma ROI é um único contorno fechado: os buracos e os pedaços separados não são mantidos, e uma região demasiado fina não pode ser adicionada. Estas diferem do que a IA encontrou (sobreposição):\n\n{rois}\n\nVerifique-as antes de medir; 0 % significa que a ROI não foi adicionada.",
   "tools.canvas.slice": "Corte {index} / {count}",

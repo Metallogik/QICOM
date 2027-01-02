@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 
 import pandas as pd
@@ -58,6 +59,7 @@ from qicom.gui.preferences import (
 )
 from qicom.gui.resources import app_icon
 from qicom.gui.theming import SUPPORTED_THEMES, theme_manager
+from qicom.gui.tools.job_dialog import JobDialog
 from qicom.gui.tools.workflow_menu import UtilityToolsMenu
 from qicom.gui.updates import UpdateMenuActions
 from qicom.gui.widgets.about_dialog import AboutDialog
@@ -158,6 +160,8 @@ _QUANTITATIVE_STAGES = (
 #: Below this overlap with the AI's own region, a ROI outline is worth a word:
 #: holes and separate pieces that one closed curve cannot hold were lost.
 _AI_OUTLINE_AGREEMENT = 0.9
+# From this many on, adding the AI's regions as ROIs shows its progress.
+_AI_PROGRESS_FROM = 5
 
 
 def _sanitize_filename(name: str, fallback: str = "roi") -> str:
@@ -943,7 +947,11 @@ class MainWindow(QMainWindow):
 
     def _on_ai_labels(self, labels: object) -> None:
         assert isinstance(labels, list)
-        agreement = self.controller.add_mask_rois([(label.name, label.mask) for label in labels])
+        masks = [(label.name, label.mask) for label in labels]
+        if len(masks) < _AI_PROGRESS_FROM:
+            agreement = self.controller.add_mask_rois(masks)
+        else:
+            agreement = self._add_many_mask_rois(masks)
         added = sum(value > 0 for value in agreement.values())
         self.statusBar().showMessage(translator.tr("tools.ai.workflow.rois_added", count=added))
         poor = [
@@ -957,6 +965,29 @@ class MainWindow(QMainWindow):
                 translator.tr("tools.ai.title"),
                 translator.tr("tools.ai.workflow.outline_differs", rois="\n".join(poor)),
             )
+
+    def _add_many_mask_rois(self, masks: list[tuple[str, ImageArray]]) -> dict[str, float]:
+        """With a percentage and Cancel: the AI can find 255 regions, and the
+        ROIs are built on this thread. Those added before Cancel stay."""
+        cancel = threading.Event()
+        dialog = JobDialog(
+            translator.tr("tools.ai.workflow.adding_rois"),
+            QApplication.activeModalWidget() or self,
+            cancel=cancel,
+            describe=lambda done, total: f"{done} / {total}",
+        )
+
+        def report(done: int, total: int) -> bool:
+            dialog.report(done, total)  # lets events through: the window answers
+            return not cancel.is_set()
+
+        # Drawn once at the end, not again after every ROI.
+        self.dual_image_view.setUpdatesEnabled(False)
+        try:
+            return self.controller.add_mask_rois(masks, on_progress=report)
+        finally:
+            self.dual_image_view.setUpdatesEnabled(True)
+            dialog.finish()
 
     def _on_line_selected(self, line_id: object) -> None:
         """The mirror image of _on_roi_selected - see its docstring."""

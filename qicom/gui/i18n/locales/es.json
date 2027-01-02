@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "La IA trabaja en la imagen de referencia, en un corte o en todo el volumen. Cada etiqueta se convierte en una ROI/VOI y se traslada a la imagen de comparación. Experimental: comprueba el contorno antes de extraer las características.",
   "tools.ai.workflow.discard": "Las etiquetas no se han usado como ROI. ¿Cerrar y perderlas?",
   "tools.ai.workflow.transferring": "Trasladando las regiones a la imagen de comparación...",
+  "tools.ai.workflow.adding_rois": "Añadiendo las regiones como ROI...",
   "tools.ai.workflow.rois_added": "ROI añadidas desde la segmentación con IA: {count}.",
   "tools.ai.workflow.outline_differs": "Una ROI es un único contorno cerrado: los huecos y los trozos separados no se conservan, y una región demasiado fina no se puede añadir. Estas difieren de lo que encontró la IA (solapamiento):\n\n{rois}\n\nCompruébalas antes de medir; 0 % significa que la ROI no se ha añadido.",
   "tools.canvas.slice": "Corte {index} / {count}",

@@ -57,6 +57,23 @@ elif how == "freeze":
     guard.arm_freeze_watchdog(timeout=0.2)
     time.sleep(3)
     os._exit(1)
+elif how == "slow":
+    # Busy in Python code while stack after stack is written. The calls go
+    # deep and back, so the frames being read keep appearing and going.
+    def descend(depth):
+        return [descend(depth - 1) for _ in range(2)] if depth else None
+
+    end = time.monotonic() + 3
+    while time.monotonic() < end:
+        guard.arm_freeze_watchdog(timeout=0.01)
+        pause = time.monotonic() + 0.03
+        while time.monotonic() < pause:
+            descend(9)
+        dumped = guard.marker_path.with_suffix(".fault").read_text(encoding="utf-8")
+        seen = globals().get("seen", 0) + ("descend" in dumped)
+    guard.arm_freeze_watchdog(timeout=60)
+    print(seen, len(guard.marker_path.with_suffix(".fault").read_text()), flush=True)
+    guard.end()
 elif how == "wait":
     sys.stdin.readline()
     os._exit(1)
@@ -201,6 +218,18 @@ class TestSessionsThatDied:
         assert claimed.record.fault_headline is not None
         assert claimed.record.fault_headline.startswith("Timeout (")
         claimed.dismiss()
+
+    def test_a_session_that_is_only_slow_survives_its_own_watchdog(self, tmp_path: Path) -> None:
+        """faulthandler's timer read the stacks of code still running: adding
+        many ROIs took over ten seconds, and describing it ended the session
+        with an access violation."""
+        completed = _run_session(tmp_path, "slow")
+
+        assert completed.returncode == 0, completed.stderr
+        dumps, left = completed.stdout.splitlines()[-1].split()
+        assert int(dumps) > 5  # it was described, again and again
+        assert int(left) == 0  # and forgotten once it answered
+        assert list(tmp_path.iterdir()) == []
 
     def test_a_clean_exit_is_not_a_crash(self, tmp_path: Path) -> None:
         completed = _run_session(tmp_path, "clean")

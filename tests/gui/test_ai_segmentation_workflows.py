@@ -22,6 +22,7 @@ from qicom.gui.main_window import MainWindow
 from qicom.gui.radiomics_main_window import RadiomicsMainWindow
 from qicom.gui.tools import ai_segmenter
 from qicom.gui.tools.ai_segmenter import PAGE_IMAGE, PAGE_SAVE, PAGE_SEGMENT, AiLabel
+from qicom.gui.tools.job_dialog import JobDialog
 from qicom.gui.widgets.ai_segmentation_dialog import AiSegmentationDialog, workflow_image
 from qicom.gui.widgets.radiomics_roi_panel import method_label
 from qicom.gui.workers import wait_for_active_jobs
@@ -201,6 +202,40 @@ class TestQuantitative:
         assert [pair.name for pair in view.list_roi_pairs()] == ["Big"]
         window.controller.redo()
         assert [pair.name for pair in view.list_roi_pairs()] == ["Big", "Small"]
+
+    def test_many_regions_show_their_progress_and_can_be_stopped(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Dozens of regions froze the window for over ten seconds, long
+        enough to be taken for a hang."""
+        for panel in (
+            window.dual_image_view.reference_panel,
+            window.dual_image_view.comparison_panel,
+        ):
+            panel.set_image(_pixels()[0])
+        square = np.zeros(SHAPE[1:], bool)
+        square[4:12, 4:12] = True
+        labels = [AiLabel(f"R{index}", square, {}) for index in range(12)]
+        seen: list[int] = []
+        report = JobDialog.report
+
+        def watch(dialog: JobDialog, done: int, total: int) -> None:
+            report(dialog, done, total)
+            seen.append(done)
+            if len(seen) == 16:  # the second time round, after four of them
+                dialog.canceled.emit()
+
+        monkeypatch.setattr(JobDialog, "report", watch)
+        window._on_ai_labels(labels)
+        assert seen == list(range(12))
+        assert len(window.dual_image_view.list_roi_pairs()) == 12
+        assert window.dual_image_view.updatesEnabled()
+
+        window._on_ai_labels(labels)
+        assert seen[12:] == [0, 1, 2, 3]
+        assert len(window.dual_image_view.list_roi_pairs()) == 15
+        assert "3" in window.statusBar().currentMessage()
+        assert window.dual_image_view.updatesEnabled()
 
     def test_the_user_is_told_what_an_outline_cannot_hold(
         self, window: MainWindow, monkeypatch: pytest.MonkeyPatch

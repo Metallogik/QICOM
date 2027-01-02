@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "Die KI arbeitet auf dem Referenzbild, auf einer Schicht oder im ganzen Volumen. Jedes Label wird zu einer ROI/VOI und auf das Vergleichsbild übertragen. Experimentell: Prüfen Sie den Umriss, bevor Sie Merkmale extrahieren.",
   "tools.ai.workflow.discard": "Die Labels wurden nicht als ROIs verwendet. Schließen und verwerfen?",
   "tools.ai.workflow.transferring": "Regionen werden auf das Vergleichsbild übertragen...",
+  "tools.ai.workflow.adding_rois": "Die Regionen werden als ROIs hinzugefügt...",
   "tools.ai.workflow.rois_added": "Aus der KI-Segmentierung hinzugefügte ROIs: {count}.",
   "tools.ai.workflow.outline_differs": "Eine ROI ist ein einziger geschlossener Umriss: Löcher und getrennte Teile bleiben nicht erhalten, und eine zu dünne Region kann nicht hinzugefügt werden. Diese weichen von dem ab, was die KI gefunden hat (Überlappung):\n\n{rois}\n\nPrüfen Sie sie vor dem Messen; 0 % bedeutet, dass die ROI nicht hinzugefügt wurde.",
   "tools.canvas.slice": "Schicht {index} / {count}",

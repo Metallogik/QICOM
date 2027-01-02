@@ -319,6 +319,7 @@
   "tools.ai.workflow.note_radiomics": "AI 处理参考图像的一个切片或整个体积。每个标签会成为 ROI/VOI，并转移到比较图像上。实验性功能：提取特征前请检查轮廓。",
   "tools.ai.workflow.discard": "这些标签尚未用作 ROI。要关闭并放弃它们吗？",
   "tools.ai.workflow.transferring": "正在将区域转移到比较图像...",
+  "tools.ai.workflow.adding_rois": "正在将区域添加为 ROI...",
   "tools.ai.workflow.rois_added": "从 AI 分割添加的 ROI：{count}。",
   "tools.ai.workflow.outline_differs": "一个 ROI 只是一条闭合轮廓：孔洞和分离的部分不会保留，过细的区域无法添加。以下 ROI 与 AI 找到的区域不同（重叠度）：\n\n{rois}\n\n测量前请检查；0 % 表示该 ROI 未添加。",
   "tools.canvas.slice": "切片 {index} / {count}",

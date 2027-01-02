@@ -154,6 +154,15 @@ class TestOutlineOfMask:
         assert max(max(point) for point in points) < 13
         assert agreement == pytest.approx(100 / 125)
 
+    def test_where_the_region_lies_changes_nothing_else(self) -> None:
+        disc = self._disc(40, 15)
+        mask = np.zeros((300, 200), bool)
+        mask[210:250, 120:160] = disc
+        points, agreement = outline_of_mask(mask, max_points=64)
+        expected, same = outline_of_mask(disc, max_points=64)
+        assert points == [(x + 120, y + 210) for x, y in expected]
+        assert agreement == same
+
     def test_an_empty_mask_has_no_outline(self) -> None:
         assert outline_of_mask(np.zeros((8, 8), bool), max_points=64) == ([], 0.0)
 

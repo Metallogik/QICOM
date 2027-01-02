@@ -544,17 +544,26 @@ class AppController(QObject):
         assert isinstance(points, list)
         self._execute(AddRoiCommand(self.dual_image_view, "freehand", points=points))
 
-    def add_mask_rois(self, masks: Sequence[tuple[str, ImageArray]]) -> dict[str, float]:
+    def add_mask_rois(
+        self,
+        masks: Sequence[tuple[str, ImageArray]],
+        *,
+        on_progress: Callable[[int, int], bool] | None = None,
+    ) -> dict[str, float]:
         """Freehand ROIs from named 2D masks of the slice on screen.
 
         They are ROIs like any other from then on: editable, undoable, saved
         with the project. Returns how well each outline fits its mask (see
         qicom.gui.roi_geometry.outline_of_mask); 0 means that it was too
-        thin to be outlined and no ROI was added.
+        thin to be outlined and no ROI was added. `on_progress(done, total)`
+        is called before each mask; returning False stops there, and the
+        masks not reached are not in the result.
         """
         taken = {pair.name for pair in self.dual_image_view.list_roi_pairs()}
         agreement: dict[str, float] = {}
-        for wanted, mask in masks:
+        for done, (wanted, mask) in enumerate(masks):
+            if on_progress is not None and not on_progress(done, len(masks)):
+                break
             name, number = wanted, 2
             while name in taken:
                 name, number = f"{wanted} {number}", number + 1

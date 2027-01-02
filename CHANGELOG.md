@@ -58,8 +58,8 @@ empty between that version and yours, re-run the analysis before comparing.
   a DICOM codec, a freeze the user ends from Task Manager, an exception escaping `main()`), a
   "Problem report" window opens as soon as it happens, in the user's language. It shows how the
   session ended, when it started and which workflow was open, and the errors it logged. Its
-  technical details are the exact text that would be sent: the build, the stack of every thread
-  written by `faulthandler`, and the end of the log. "Send to support..." saves the report in
+  technical details are the exact text that would be sent: the build, the stack of every thread,
+  and the end of the log. "Send to support..." saves the report in
   Downloads, opens the user's mail program addressed to support with a summary in the body, and
   shows the file to attach; "Do nothing" closes the window. QICOM itself sends nothing. While it
   runs, each session keeps a marker and a lock in the user's state folder
@@ -655,6 +655,17 @@ empty between that version and yours, re-run the analysis before comparing.
 
 ### Fixed
 
+- **A slow operation no longer ends QICOM.** When the window did not answer for 10 seconds, the
+  freeze detector wrote down the stack of every thread with `faulthandler`'s timer, which reads it
+  while the program is still running. On Windows that could crash a session that was only slow, and
+  unsaved work was lost. The builds of `main` from 21 November 2026 on have this fault. The stack is
+  now written by a thread of QICOM's own, which cannot interfere, and is forgotten if the window
+  answers again (`qicom/session/crash_guard.py`). Code that never lets another thread run is no
+  longer caught as a freeze: ending QICOM then is reported as an unexpected exit.
+- **Many AI regions used as ROIs no longer freeze the window.** In the quantitative workflow each
+  region took a fraction of a second, with nothing on screen: fifty took over ten seconds. Polygon
+  and freehand ROIs are now built about twice as fast, and from five regions on a window shows the
+  percentage and a Cancel button. The ROIs added before Cancel stay.
 - **The packages build again.** The dependency audit stopped every bundle on CVE-2026-137940, a
   crash in Pillow's `ImageMath` with no fixed release yet. QICOM does not use `ImageMath`, so that
   single advisory is accepted until Pillow releases the fix; any other still stops the build

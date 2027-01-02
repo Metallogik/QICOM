@@ -254,6 +254,20 @@ def _run_gate(repo: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+@pytest.mark.parametrize("platform", ["windows-x64", "macos-arm64", "linux-x64"])
+def test_the_sbom_of_a_build_does_not_make_its_checkout_modified(
+    tmp_path: Path, platform: str
+) -> None:
+    """The workflow writes it beside the source before the build is stamped:
+    the first release tag was refused on every platform because of it."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_bytes((REPO_ROOT / ".gitignore").read_bytes())
+    _git(tmp_path, "add", ".gitignore")
+    (tmp_path / f"QICOM-{platform}.sbom.cdx.json").write_text("{}", encoding="utf-8")
+
+    assert "??" not in _git(tmp_path, "status", "--porcelain").stdout
+
+
 def _mirror_repository(destination: Path) -> Path:
     """A throwaway copy of the four files the gate reads, so a test can put
     the repository into states the real one must never be in."""

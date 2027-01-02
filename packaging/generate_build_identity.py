@@ -87,7 +87,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         revision = _git("rev-parse", "HEAD")
-        dirty = bool(_git("status", "--porcelain"))
+        changes = _git("status", "--porcelain")
+        dirty = bool(changes)
         # The committer date orders two builds of one channel: a newer build
         # is one made from a later commit, whatever the version string says.
         commit_time = _git("show", "-s", "--format=%cI", "HEAD")
@@ -98,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     if dirty and arguments.require_clean:
         print(
             "error: refusing to record a build identity for a modified checkout; "
-            "commit or stash the changes first.",
+            f"commit or stash the changes first:\n{changes}",
             file=sys.stderr,
         )
         return 1

@@ -27,6 +27,11 @@ packaging/attribution/THIRD_PARTY_INVENTORY.json
 packaging/attribution/THIRD_PARTY_LICENSES.txt
 packaging/attribution/qicom-sbom.cdx.json
 
+# The bundle's SBOM, which the packaging workflow writes here before it stamps
+# the build: untracked, it made every checkout look modified, and a release
+# build refuses a modified one.
+/QICOM-*.sbom.cdx.json
+
 # QICOM local data (session DB, logs, downloaded model weights)
 *.sqlite3
 *.db

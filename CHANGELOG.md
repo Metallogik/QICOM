@@ -666,6 +666,9 @@ empty between that version and yours, re-run the analysis before comparing.
   region took a fraction of a second, with nothing on screen: fifty took over ten seconds. Polygon
   and freehand ROIs are now built about twice as fast, and from five regions on a window shows the
   percentage and a Cancel button. The ROIs added before Cancel stay.
+- **Release packages can be built from a tag.** The packaging workflow wrote the SBOM into the
+  checkout before stamping the build, which then refused it as modified source. For the same
+  reason the builds of `main` described their own source as modified.
 - **The packages build again.** The dependency audit stopped every bundle on CVE-2026-137940, a
   crash in Pillow's `ImageMath` with no fixed release yet. QICOM does not use `ImageMath`, so that
   single advisory is accepted until Pillow releases the fix; any other still stops the build

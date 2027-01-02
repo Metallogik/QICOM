@@ -344,9 +344,19 @@ class TestReleaseConsistencyGate:
         self, tmp_path: Path
     ) -> None:
         """Exactly the state the release audit found: 1.0.0 declared while
-        [Unreleased] listed changes that alter results."""
+        [Unreleased] listed changes that alter results. The entry is written
+        here: right after a release the real [Unreleased] is empty."""
         repo = _mirror_repository(tmp_path / "stable")
         _set_version(repo, "1.0.0")
+        changelog = repo / "CHANGELOG.md"
+        changelog.write_text(
+            changelog.read_text(encoding="utf-8").replace(
+                "## [Unreleased]\n",
+                "## [Unreleased]\n\n### ⚠️ Changes affecting numerical results\n\n- Moved.\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
 
         result = _run_gate(repo)
 

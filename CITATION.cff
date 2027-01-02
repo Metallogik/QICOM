@@ -16,11 +16,10 @@ authors:
     given-names: Fabio
     city: Lugano
     country: CH
-version: 1.1.0.dev0
-# No date-released: 1.1.0.dev0 is the version being worked towards, not one
-# that was released (see VERSIONING.md). 2026-08-19 was 1.0.0's changelog
-# date, and leaving it here asserted a release of this version that never
-# happened. The release commit restores the field with its own date.
+version: 1.1.0
+# Only a release carries this field: the commit that reopens development
+# removes it again, because a .dev version was never released (VERSIONING.md).
+date-released: "2027-01-02"
 license: Apache-2.0
 repository-code: "https://github.com/Metallogik/QICOM"
 url: "https://github.com/Metallogik/QICOM"

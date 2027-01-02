@@ -164,7 +164,16 @@ class TestCitation:
         """Citations and copyright lines must read identically on every
         machine, including one whose date is wrong."""
         assert isinstance(about.RELEASE_YEAR, int)
-        assert str(about.RELEASE_YEAR) in about.COPYRIGHT
+        assert isinstance(about.COPYRIGHT_YEAR, int)
+        assert str(about.COPYRIGHT_YEAR) in about.COPYRIGHT
+
+    def test_the_cited_year_is_the_year_of_the_release(self) -> None:
+        """1.1.0 came out the year after the copyright line's: one constant
+        for both would have cited it with the wrong year."""
+        citation = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        released = re.search(r'^date-released:\s*"?(\d{4})-', citation, re.MULTILINE)
+        if released is not None:
+            assert int(released.group(1)) == about.RELEASE_YEAR
 
 
 def _unwrapped(text: str) -> str:

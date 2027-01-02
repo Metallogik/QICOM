@@ -25,6 +25,8 @@ empty between that version and yours, re-run the analysis before comparing.
 
 ## [Unreleased]
 
+## [1.1.0] — 2027-01-02
+
 ### Added
 
 - **AI segmentation (experimental)**, a new utility tool. A local model proposes every region it can

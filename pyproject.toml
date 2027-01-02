@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 name = "qicom"
 # Kept in step with qicom/__version__.py and CITATION.cff;
 # packaging/check_release_consistency.py fails the build if they drift.
-version = "1.1.0.dev0"
+version = "1.1.0"
 description = "Quality Image Comparator - quantitative comparison and quality assessment for medical images (2D/3D)"
 readme = "README.md"
 requires-python = ">=3.11"

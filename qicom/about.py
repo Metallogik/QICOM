@@ -41,8 +41,11 @@ VERSION = __version__
 
 # Fixed, not derived from the clock: a citation and a copyright line must
 # read the same today and in five years, on any machine, including one
-# whose date is wrong.
-RELEASE_YEAR = 2026
+# whose date is wrong. Two years, because they answer different questions:
+# the citation names the release it cites (the year of CITATION.cff's
+# date-released), the copyright line the year of first publication.
+RELEASE_YEAR = 2027
+COPYRIGHT_YEAR = 2026
 
 AUTHOR = "Fabio Mattiussi"
 AUTHOR_GIVEN_NAME = "Fabio"
@@ -66,7 +69,7 @@ REPOSITORY_URL = "https://github.com/Metallogik/QICOM"
 LICENSE_ID = "Apache-2.0"
 LICENSE_NAME = "Apache License, Version 2.0"
 LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0"
-COPYRIGHT = f"Copyright {RELEASE_YEAR} {AUTHOR}"
+COPYRIGHT = f"Copyright {COPYRIGHT_YEAR} {AUTHOR}"
 # Named by file, not by path: it sits next to NOTICE in a desktop bundle and in
 # packaging/ in the source tree, and a source-tree path pointed at nothing there.
 THIRD_PARTY_LICENSES_FILE = "THIRD_PARTY_LICENSES.txt"
